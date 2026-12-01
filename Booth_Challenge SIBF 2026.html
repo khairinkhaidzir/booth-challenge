@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Booth Challenge: Plane, Number and Math</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    /* Layout: header with player counter, a progress strip (3 stages + result), one game panel that changes per stage, and a results panel. */
+    :root {
+      --bg: #E8F1FF;
+      --panel: #FFFFFF;
+      --ink: #17204A;
+      --muted: #58628A;
+      --line: #D3DFF3;
+      --sun: #FFB020;
+      --coral: #F2545B;
+      --teal: #0E9F8E;
+      --violet: #6544E8;
+      --red: #E8473F;
+      --c: #0E9F8E;
+      --display: 'Baloo 2', 'Trebuchet MS', system-ui, sans-serif;
+      --body: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+      color-scheme: light;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      margin: 0;
+      background-color: #E8F1FF;
+      background-image:
+        linear-gradient(rgba(232, 241, 255, 0.65), rgba(232, 241, 255, 0.65)),
+        url("https://wallpaperbat.com/img/8673351-beautiful-pastel-mountains-desktop.jpg");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      color: var(--ink);
+      font-family: var(--body);
+    }
+
+    button,
+    input {
+      font: inherit;
+      color: inherit
+    }
+
+    button {
+      cursor: pointer
+    }
+
+    button:disabled {
+      cursor: not-allowed
+    }
+
+    [hidden] {
+      display: none !important
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--violet);
+      outline-offset: 2px
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(30px, 4vw, 46px);
+      line-height: 1;
+      margin: 0;
+      text-wrap: balance
+    }
+
+    .sub {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-weight: 700
+    }
+
+    .total {
+      background: var(--ink);
+      color: #fff;
+      border-radius: 18px;
+      padding: 10px 22px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px
+    }
+
+    .total b {
+      font-family: var(--display);
+      font-size: 44px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums
+    }
+
+    .total span {
+      font-weight: 700;
+      font-size: 15px;
+      opacity: .85;
+      line-height: 1.2
+    }
+
+    /* progress strip */
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      list-style: none;
+      margin: 0;
+      padding: 0
+    }
+
+    .step {
+      background: #fff;
+      border: 3px solid var(--line);
+      border-radius: 16px;
+      padding: 8px 6px;
+      text-align: center;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 17px;
+      line-height: 1.1;
+      color: var(--muted)
+    }
+
+    .step small {
+      display: block;
+      font-family: var(--body);
+      font-size: 12px;
+      font-weight: 700
+    }
+
+    .step b {
+      display: block;
+      font-size: 20px
+    }
+
+    .step.now {
+      background: var(--sc);
+      border-color: var(--sc);
+      color: #fff
+    }
+
+    .step.done {
+      border-color: var(--sc);
+      color: var(--ink)
+    }
+
+    .step.done b {
+      color: var(--sc)
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 22px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      border-top: 10px solid var(--c);
+      box-shadow: 0 2px 0 var(--line)
+    }
+
+    /* player name entry */
+    .player-entry {
+      --c: var(--violet);
+      gap: 12px
+    }
+
+    .player-entry label {
+      font-weight: 800;
+      display: block
+    }
+
+    .player-entry input {
+      width: 100%;
+      min-width: 0;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fff;
+      font-size: 18px
+    }
+
+    .player-entry .btn {
+      width: 100%
+    }
+
+    .player-name-error {
+      color: #D92D20;
+      font-size: 14px;
+      font-weight: 800;
+      margin: 8px 0 0;
+      min-height: 1.3em;
+    }
+
+    .math-instructions {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .math-instructions h3 {
+      margin: 0;
+      font-family: var(--display);
+      font-size: 30px;
+    }
+
+    .math-instructions p {
+      margin: 0;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .math-instructions ul {
+      margin: 0;
+      padding-left: 22px;
+      text-align: left;
+      line-height: 1.7;
+      font-weight: 700;
+    }
+
+    .math-instructions .btn {
+      max-width: 420px;
+      margin-top: 8px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px
+    }
+
+    .panel h2 {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 28px;
+      line-height: 1.05;
+      margin: 0
+    }
+
+    .panel h2 small {
+      display: block;
+      font-family: var(--body);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-top: 4px
+    }
+
+    .tag {
+      background: color-mix(in srgb, var(--c) 14%, white);
+      color: var(--ink);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 18px;
+      font-weight: 800;
+      background: var(--c);
+      color: #fff;
+      font-size: 18px;
+      transition: transform .08s
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(.96)
+    }
+
+    .btn:disabled {
+      opacity: .5
+    }
+
+    .btn.big {
+      font-size: 22px;
+      padding: 14px 26px;
+      width: 100%
+    }
+
+    .btn.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 2px solid var(--line);
+      font-size: 14px;
+      padding: 8px 12px
+    }
+
+    .btn.ghost.armed {
+      border-color: var(--coral);
+      color: var(--coral)
+    }
+
+    .btn small {
+      display: block;
+      font-size: 13px;
+      opacity: .9;
+      font-weight: 700
+    }
+
+    .hint {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0
+    }
+
+    .foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: auto
+    }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap
+    }
+
+    .pill {
+      border: 2px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .pill small {
+      font-weight: 700;
+      opacity: .85
+    }
+
+    .pill .ico {
+      flex: none
+    }
+
+    .pill[aria-pressed="true"] {
+      background: var(--bc);
+      border-color: var(--bc);
+      color: #fff
+    }
+
+    .pill:disabled[aria-pressed="false"] {
+      opacity: .45
+    }
+
+    /* canvas */
+    .stage {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #CFE6FF;
+      line-height: 0
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      touch-action: none;
+      cursor: crosshair
+    }
+
+    .stage .badge {
+      position: absolute;
+      left: 10px;
+      top: 10px;
+      line-height: 1.1;
+      background: rgba(255, 255, 255, .92);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 800;
+      font-size: 14px;
+      pointer-events: none
+    }
+
+    .stage .badge b {
+      font-family: var(--display);
+      font-size: 22px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px
+    }
+
+    @media (max-width:700px) {
+      .controls {
+        grid-template-columns: minmax(0, 1fr)
+      }
+    }
+
+    .ctl label {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 15px;
+      margin-bottom: 2px
+    }
+
+    .ctl label output {
+      font-family: var(--display);
+      font-size: 20px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .ctl label small {
+      color: var(--muted);
+      font-weight: 700;
+      margin-left: 4px
+    }
+
+    input[type=range] {
+      width: 100%;
+      accent-color: var(--teal);
+      height: 32px;
+      margin: 0
+    }
+
+    input[type=range]:disabled {
+      opacity: .5
+    }
+
+    /* dice / math / result play areas */
+    .play {
+      background: var(--bg);
+      border-radius: 18px;
+      padding: 18px;
+      min-height: 210px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center
+    }
+
+    .dicebox {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 38px;
+      flex-wrap: wrap
+    }
+
+    .die {
+      width: 84px;
+      height: 84px;
+      background: #fff;
+      border: 4px solid var(--ink);
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px
+    }
+
+    .die i {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      place-self: center;
+      background: transparent
+    }
+
+    .die i.on {
+      background: var(--ink)
+    }
+
+    .die.roll {
+      animation: wob .3s infinite
+    }
+
+    @keyframes wob {
+      0% {
+        transform: rotate(0)
+      }
+
+      50% {
+        transform: rotate(-12deg) scale(1.06)
+      }
+
+      100% {
+        transform: rotate(0)
+      }
+    }
+
+    .dsum.ok {
+      color: var(--teal)
+    }
+
+    .dsum.no {
+      color: var(--coral)
+    }
+
+    .need {
+      font-family: var(--body);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--muted);
+      width: 100%
+    }
+
+    .need b {
+      color: var(--ink)
+    }
+
+    .question {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(40px, 8vw, 64px);
+      line-height: 1;
+      font-variant-numeric: tabular-nums
+    }
+
+    .math-timer {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-weight: 800;
+      color: var(--ink)
+    }
+
+    .math-timer strong {
+      font-family: var(--display);
+      font-size: 25px;
+      font-variant-numeric: tabular-nums
+    }
+
+    .math-timer-track {
+      width: 100%;
+      max-width: 520px;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #D9D2FA
+    }
+
+    .math-timer-fill {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--violet);
+      transition: width .1s linear
+    }
+
+    .math-timer.urgent strong {
+      color: var(--coral)
+    }
+
+    .math-timer.urgent+.math-timer-track .math-timer-fill {
+      background: var(--coral)
+    }
+
+    .opts {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      max-width: 520px
+    }
+
+    .opt {
+      border: 3px solid var(--line);
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px;
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 30px;
+      font-variant-numeric: tabular-nums;
+      transition: transform .08s
+    }
+
+    .opt:active:not(:disabled) {
+      transform: scale(.95)
+    }
+
+    .opt:hover:not(:disabled) {
+      border-color: var(--violet)
+    }
+
+    .opt.right {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #fff
+    }
+
+    .opt.wrong {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff
+    }
+
+    .final {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: clamp(56px, 12vw, 96px);
+      line-height: 1;
+      color: var(--ink)
+    }
+
+    .final span {
+      font-size: .45em;
+      color: var(--muted)
+    }
+
+    .rank {
+      font-family: var(--display);
+      font-weight: 800;
+      font-size: 28px
+    }
+
+    .parts {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: center
+    }
+
+    /* tracker */
+    .throws {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px
+    }
+
+    .tdot {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 3px solid var(--line);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 24px;
+      color: #fff;
+      background: #fff;
+      max-width: 60px;
+      width: 100%;
+      justify-self: center
+    }
+
+    .tdot.next {
+      border-color: var(--c)
+    }
+
+    .tdot.hit {
+      background: var(--teal);
+      border-color: var(--teal)
+    }
+
+    .tdot.miss {
+      background: var(--coral);
+      border-color: var(--coral)
+    }
+
+    .msg {
+      background: color-mix(in srgb, var(--teal) 14%, white);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-weight: 800;
+      min-height: 3em
+    }
+
+    .msg.miss {
+      background: color-mix(in srgb, var(--coral) 12%, white)
+    }
+
+    /* chart */
+    .bars {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 190px;
+      padding: 0 2px;
+      border-bottom: 2px solid var(--line);
+      background: repeating-linear-gradient(to top, transparent 0 37px, var(--line) 37px 38px)
+    }
+
+    .bar {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      height: 100%;
+      min-width: 0
+    }
+
+    .bar .v {
+      font-weight: 800;
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 3px
+    }
+
+    .bar .fill {
+      width: 100%;
+      max-width: 90px;
+      border-radius: 9px 9px 3px 3px;
+      background: var(--bc);
+      min-height: 4px;
+      transition: height .35s ease
+    }
+
+    .bar.top .fill {
+      box-shadow: 0 0 0 3px var(--ink)
+    }
+
+    .labels {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 8px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.15
+    }
+
+    .labels span small {
+      display: block;
+      color: var(--muted);
+      font-weight: 700
+    }
+
+    .best {
+      font-weight: 800;
+      background: color-mix(in srgb, var(--violet) 10%, white);
+      border-radius: 14px;
+      padding: 10px 14px
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px
+    }
+
+    /* leaderboard / ranking podium */
+    .ranking-board {
+      background: #14213A;
+      color: #fff;
+      border-radius: 20px;
+      padding: 22px 18px;
+      overflow: hidden;
+    }
+
+    .ranking-title {
+      text-align: center;
+      font-family: var(--display);
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: .04em;
+      margin: 0 0 20px;
+    }
+
+    .podium {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: end;
+      gap: 10px;
+      max-width: 620px;
+      margin: 0 auto 22px;
+    }
+
+    .podium-place {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      text-align: center;
+    }
+
+    .podium-medal {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      font-size: 25px;
+      margin-bottom: 9px;
+      box-shadow: 0 0 22px rgba(255, 255, 255, .12);
+    }
+
+    .podium-place.first {
+      grid-column: 2;
+    }
+
+    .podium-place.second {
+      grid-column: 1;
+    }
+
+    .podium-place.third {
+      grid-column: 3;
+    }
+
+    .podium-place.first .podium-medal {
+      background: #FFC928;
+      color: #6A4700;
+      width: 58px;
+      height: 58px;
+      font-size: 30px;
+    }
+
+    .podium-place.second .podium-medal {
+      background: #D8E2F0;
+      color: #263A57;
+    }
+
+    .podium-place.third .podium-medal {
+      background: #F58A2C;
+      color: #6B2B00;
+    }
+
+    .podium-name {
+      width: 100%;
+      overflow-wrap: anywhere;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 5px;
+    }
+
+    .podium-score {
+      font-family: var(--display);
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 7px;
+    }
+
+    .podium-block {
+      width: 100%;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 13px 13px 0 0;
+      color: #14213A;
+      font-family: var(--display);
+      font-size: 30px;
+      font-weight: 800;
+      box-shadow: 0 -4px 24px rgba(255, 255, 255, .08);
+    }
+
+    .podium-place.first .podium-block {
+      min-height: 145px;
+      background: linear-gradient(145deg, #FFE56B, #FFB900);
+    }
+
+    .podium-place.second .podium-block {
+      min-height: 105px;
+      background: linear-gradient(145deg, #E5EDF7, #AABBD0);
+    }
+
+    .podium-place.third .podium-block {
+      min-height: 82px;
+      background: linear-gradient(145deg, #FFAD59, #F06A12);
+    }
+
+    .ranking-empty {
+      text-align: center;
+      color: #D5DDF0;
+      padding: 22px 8px;
+      font-weight: 700;
+    }
+
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .ranking-row {
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255, 255, 255, .09);
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .ranking-number {
+      color: #C9D5EA;
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .ranking-player {
+      min-width: 0;
+      overflow-wrap: anywhere;
+      font-weight: 800;
+    }
+
+    .ranking-points {
+      font-family: var(--display);
+      font-size: 20px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .ranking-caption {
+      text-align: center;
+      color: #C9D5EA;
+      font-size: 13px;
+      margin: 16px 0 0;
+    }
+
+    @media (max-width: 480px) {
+      .ranking-board {
+        padding: 18px 10px;
+      }
+
+      .podium {
+        gap: 6px;
+      }
+
+      .podium-name {
+        font-size: 12px;
+      }
+
+      .podium-score {
+        font-size: 16px;
+      }
+
+      .podium-place.first .podium-block {
+        min-height: 120px;
+      }
+
+      .podium-place.second .podium-block {
+        min-height: 90px;
+      }
+
+      .podium-place.third .podium-block {
+        min-height: 70px;
+      }
+
+      .ranking-row {
+        grid-template-columns: 32px minmax(0, 1fr) auto;
+        gap: 8px;
+        padding: 9px;
+      }
+    }
+
+    .chip {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-weight: 700;
+      font-size: 14px;
+      border-left: 6px solid var(--bc, var(--ink))
+    }
+
+    .chip b {
+      font-family: var(--display);
+      font-size: 20px;
+      margin-left: 4px
+    }
+
+    @media (prefers-reduced-motion:reduce) {
+      * {
+        transition: none !important;
+        animation: none !important
+      }
+    }
+
+    @media (max-width:480px) {
+      .labels {
+        font-size: 11px
+      }
+
+      .bars {
+        gap: 4px
+      }
+
+      .throws {
+        gap: 6px
+      }
+
+      .tdot {
+        font-size: 18px;
+        border-width: 2px
+      }
+
+      .die {
+        width: 68px;
+        height: 68px;
+        padding: 8px
+      }
+
+      .die i {
+        width: 12px;
+        height: 12px
+      }
+
+      .dicebox {
+        font-size: 30px;
+        gap: 8px
+      }
+
+      .stage .badge {
+        font-size: 11px;
+        padding: 4px 8px;
+        top: 6px;
+        left: 6px
+      }
+
+      .stage .badge b {
+        font-size: 16px
+      }
+
+      .step {
+        font-size: 14px;
+        padding: 6px 2px
+      }
+
+      .step b {
+        font-size: 17px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Booth Challenge</h1>
+        <p class="sub">Selangor International Book Festival · Plane, Number and Math: how high can you score out of 15?
+        </p>
+      </div>
+      <div class="total" aria-live="polite"><b id="total">0</b><span>players finished</span></div>
+    </header>
+
+    <ol class="steps" id="steps" aria-label="Progress"></ol>
+
+    <section class="panel player-entry" id="playerEntry">
+      <div class="panel-head">
+        <h2>Player Information<small>Maklumat Pemain</small></h2>
+        <span class="tag">New player</span>
+      </div>
+      <form id="playerForm">
+        <label for="playerName">Player Name / Nama Pemain</label>
+        <input id="playerName" name="playerName" type="text" maxlength="60" placeholder="Enter your name here"
+          autocomplete="off" required aria-describedby="playerNameError">
+        <p class="player-name-error" id="playerNameError" role="alert"></p>
+        <button class="btn big" type="submit">Start Game<small>Mula Permainan</small></button>
+      </form>
+    </section>
+
+    <section class="panel" id="gamePanel" hidden>
+      <div class="panel-head">
+        <h2 id="gTitle"></h2>
+        <span class="tag" id="gTag"></span>
+      </div>
+      <div class="pills" id="pills" role="group" aria-label="Choose"></div>
+
+      <div id="vPlane">
+        <div class="math-instructions" id="planeIntroBox">
+          <h3>Paper Plane Challenge</h3>
+          <p>Randomize your target, then try to land inside its 2-metre zone!</p>
+          <ul>
+            <li>You have 5 throws.</li>
+            <li>One random target from 4 m to 14 m will be selected.</li>
+            <li>For example, a 6 m target means landing between 6 m and 8 m.</li>
+            <li>Each perfect landing earns 1 point. Too short or too far earns 0.</li>
+            <li>Your target stays the same for all 5 throws.</li>
+          </ul>
+          <div class="parts"><strong id="planeTargetPreview">Target not selected yet</strong></div>
+          <button class="btn" type="button" id="randomizePlaneTarget">🎲 Randomize Target</button>
+          <button class="btn big" type="button" id="startPlaneChallenge" disabled>Start Challenge<small>Mula
+              Cabaran</small></button>
+        </div>
+        <div id="planePlayArea" hidden>
+          <div class="stage">
+            <canvas id="cv" role="img"
+              aria-label="Paper plane game. Drag on the picture to aim, or use the sliders below."></canvas>
+            <div class="badge" aria-hidden="true">Score <b id="badgeScore">0</b> · Throw <b id="badgeThrow">1</b>/5
+            </div>
+          </div>
+          <p class="hint" style="margin:8px 0 12px">Land the plane inside the 2-metre target zone to score a point. For
+            example, a 6 m target means 6–8 m. Drag on the picture to aim or use the sliders.</p>
+          <div class="controls">
+            <div class="ctl"><label for="line"><span>Target zone <small>Zon sasaran</small></span><output
+                  id="lineOut"></output></label><input id="line" type="range" min="4" max="14" step="0.5"></div>
+            <div class="ctl"><label for="angle"><span>Angle <small>Sudut</small></span><output
+                  id="angleOut"></output></label><input id="angle" type="range" min="5" max="70" step="1"></div>
+            <div class="ctl"><label for="power"><span>Power <small>Kuasa</small></span><output
+                  id="powerOut"></output></label><input id="power" type="range" min="20" max="100" step="1"></div>
+          </div>
+        </div>
+      </div>
+      <div class="play" id="vDice" hidden></div>
+      <div class="play" id="vMath" hidden></div>
+      <div class="play" id="vDone" hidden></div>
+
+      <div class="throws" id="throws" aria-label="Results this stage"></div>
+      <button class="btn big" id="go"></button>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </section>
+
+    <section class="panel" style="--c:var(--violet)">
+      <div class="panel-head">
+        <h2>All players so far<small>Purata markah semua pemain</small></h2>
+        <span class="tag">Mean score</span>
+      </div>
+      <div>
+        <div class="bars" id="bars"></div>
+        <div class="labels" id="labels"></div>
+      </div>
+      <div class="ranking-board" id="ranking" aria-live="polite"></div>
+      <div class="best" id="best"></div>
+      <div class="foot"><span id="playersN"></span><button class="btn ghost" data-reset>Clear results</button></div>
+      <p class="hint">Clear results removes the leaderboard saved in this browser only. It does not delete records
+        already sent to Google Sheets.</p>
+    </section>
+  </div>
+
+  <script>
+    /* ---------- setup ---------- */
+    const N = 5, G = 9.8, DT = 1 / 120, SPEED = 1.4;
+    const STAGES = [
+      { k: "plane", en: "Paper Plane", bm: "Pesawat Kertas", c: "#0E9F8E", title: "Throw the planes", sub: "Lontar pesawat kertas: lepas garisan?", tag: "5 throws · Fair test" },
+      { k: "guess", en: "Number Guessing", bm: "Teka Nombor", c: "#E8473F", title: "Guess the secret number", sub: "Teka nombor rahsia", tag: "1–20 · 5 attempts" },
+      { k: "math", en: "Math Quiz", bm: "Kuiz Matematik", c: "#6544E8", title: "Answer 5 questions", sub: "Jawab 5 soalan: berapa yang betul?", tag: "5 questions · Score" }
+    ];
+    const DESIGNS = [
+      { k: "dart", en: "Dart", bm: "Anak panah", c: "#7FD3C8", kd: .020, kl: .10 },
+      { k: "glider", en: "Glider", bm: "Peluncur", c: "#2FB8A6", kd: .045, kl: .24 },
+      { k: "wide", en: "Wide wings", bm: "Sayap lebar", c: "#0B7A6D", kd: .085, kl: .30 }
+    ];
+    const DICE_LEVELS = [
+      { k: "easy", en: "Easy", bm: "Mudah", c: "#F29A9D", line: 6 },
+      { k: "mid", en: "Medium", bm: "Sederhana", c: "#E8473F", line: 8 },
+      { k: "hard", en: "Hard", bm: "Susah", c: "#A62A2A", line: 10 }
+    ];
+    const MATH_LEVELS = [
+      { k: "easy", en: "Easy", bm: "Mudah", c: "#B7A6F5", note: "+ and −" },
+      { k: "mid", en: "Medium", bm: "Sederhana", c: "#8A6CF0", note: "× tables" },
+      { k: "hard", en: "Hard", bm: "Susah", c: "#4527B8", note: "2 steps" }
+    ];
+    const SHAPES = {
+      dart: [[1.4, 0], [-1.0, -0.36], [-0.55, 0]],
+      glider: [[1.2, 0], [0.2, -1.05], [-0.2, -1.05], [-0.25, -0.14], [-1.15, -0.42], [-1.15, 0]],
+      wide: [[0.9, 0], [-0.2, -1.0], [-1.0, -1.0], [-0.8, 0]]
+    };
+    const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+    const KEY = "sibf-booth-challenge-v1";
+
+    // Paste your deployed Google Apps Script Web App URL here after setup.
+    // Leave empty to keep saving records only in this browser.
+    const SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw7ucV7m72b-80IhrhyCgNxE0LdIMbrnAXO4-VRxiUgvKnp-SygJeBePCSzhE1xbPL0Dw/exec";
+
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let C = { design: "glider", line: 8, angle: 25, power: 65, diceLevel: "mid", mathLevel: "mid" };   // choices (remembered)
+    let players = [];                                                                     // finished players: {name, s:[plane,dice,math]}
+    let savedUsedNames = [];
+    try {
+      const r = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (r) {
+        if (r.C) C = Object.assign(C, r.C);
+        if (Array.isArray(r.players)) players = r.players;
+        if (Array.isArray(r.usedNames)) savedUsedNames = r.usedNames;
+      }
+    } catch (e) { }
+    // Normalize saved records from older versions so the scoreboard can always
+    // calculate all three stage means, even if an older record used another shape.
+    players = players.map(p => {
+      const oldScores = Array.isArray(p.s) ? p.s : Array.isArray(p.scores) ? p.scores : [];
+      const scores = [
+        oldScores[0] ?? p.plane_score ?? 0,
+        oldScores[1] ?? p.number_score ?? p.dice_score ?? 0,
+        oldScores[2] ?? p.math_score ?? 0
+      ].map(v => Math.max(0, Math.min(N, Number(v) || 0)));
+      return { ...p, s: scores };
+    });
+    const normalizePlayerName = name => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    // Reserve a name as soon as a player registers, even if they do not finish the game.
+    let usedPlayerNames = new Set([...players.map(player => normalizePlayerName(player.name)), ...savedUsedNames.map(normalizePlayerName)]);
+    function save() { try { localStorage.setItem(KEY, JSON.stringify({ C, players, usedNames: [...usedPlayerNames] })) } catch (e) { } }
+    save();
+
+    function sendRecordToSheet(record) {
+      if (!SHEETS_WEB_APP_URL) return;
+      fetch(SHEETS_WEB_APP_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(record)
+      }).catch(err => console.error("Google Sheets submission failed:", err));
+    }
+
+    let run = { stage: 0, scores: [0, 0, 0] };   // the player who is playing now
+    let currentPlayerName = "";
+    let round = [], stageDone = false, busy = false;
+    let flying = null, dice = [null, null], q = null, answered = false, seen = new Set();
+    const MATH_TIME_LIMIT = 10;
+    let mathTimer = null, mathDeadline = 0;
+    let mathTimerEnabled = false;
+    let mathIntro = true; // Show instructions before the timed Math Quiz begins.
+    let planeIntro = true, planeTargetLocked = false;
+    let guessIntro = true, secretNumber = null, guessAttempts = 0;
+    // Track delayed actions so clearing results / starting a new player cannot leak an old turn.
+    let diceTimer = null, questionTimer = null, runId = 0;
+
+    const $ = id => document.getElementById(id);
+    const sum = a => a.reduce((x, y) => x + y, 0);
+    const mean = a => a.length ? sum(a) / a.length : 0;
+    const fmt = (n, d = 1) => Number.isInteger(n) ? String(n) : n.toFixed(d);
+    const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+    const design = () => DESIGNS.find(d => d.k === C.design);
+    const diceLv = () => DICE_LEVELS.find(l => l.k === C.diceLevel);
+    const points = () => run.stage === 1 ? sum(round.map(r => r.score || 0)) : sum(round.map(r => r.ok ? 1 : 0));
+    function setMsg(t, miss) { const m = $("msg"); m.textContent = t; m.classList.toggle("miss", !!miss) }
+    const dieHTML = (v, roll) => `<div class="die ${roll ? 'roll' : ''}">${Array.from({ length: 9 }, (_, i) => `<i class="${v && PIPS[v].includes(i) ? 'on' : ''}"></i>`).join("")}</div>`;
+    function outline(k) { const h = SHAPES[k]; return h.concat(h.slice(1).reverse().map(([x, y]) => [x, -y])); }
+    function icon(k) {
+      const pts = outline(k).map(([x, y]) => (x * 12 + 18).toFixed(1) + "," + (y * 12 + 14).toFixed(1)).join(" ");
+      return `<svg class="ico" viewBox="0 0 36 28" width="34" height="26" aria-hidden="true"><polygon points="${pts}" fill="#fff" stroke="#17204A" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+    }
+
+    /* ---------- stage 1: paper plane physics + canvas ---------- */
+    function simulate(d, angleDeg, powerPct) {
+      const r = () => Math.random() - 0.5;
+      const v = (3 + (powerPct - 20) / 80 * 6) * (1 + r() * 0.10);
+      const a = (angleDeg + r() * 4) * Math.PI / 180;
+      const kl = d.kl * (1 + r() * 0.16), kd = d.kd;
+      let x = 0, y = 1.5, vx = v * Math.cos(a), vy = v * Math.sin(a);
+      const path = [{ x, y, vx, vy }];
+      for (let i = 0; i < 2400 && y > 0; i++) {
+        const sp = Math.hypot(vx, vy), lift = Math.min(kl * vx * Math.abs(vx), 1.4 * G);
+        vx += -kd * sp * vx * DT; vy += (-G + lift - kd * sp * vy) * DT;
+        if (vx < 0.3) vx = 0.3;
+        x += vx * DT; y += vy * DT; path.push({ x, y: Math.max(y, 0), vx, vy });
+      }
+      return path;
+    }
+    const cv = $("cv"), ctx = cv.getContext("2d");
+    const XMIN = -1.6, XMAX = 21, GROUND = 30;
+    let W = 600, H = 240, scale = 26, dpr = 1, lastW = 0;
+    function resize() {
+      dpr = window.devicePixelRatio || 1;
+      W = cv.clientWidth; if (!W) return;
+      lastW = W; H = Math.max(200, Math.round(W * (W < 500 ? 0.6 : 0.34)));
+      cv.style.height = H + "px"; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      scale = W / (XMAX - XMIN); draw();
+    }
+    const px = x => (x - XMIN) * scale, py = y => H - GROUND - y * scale;
+    function drawPlane(x, y, ang, color, size, kind) {
+      const pts = outline(kind);
+      ctx.save(); ctx.translate(px(x), py(y)); ctx.rotate(-ang);
+      ctx.fillStyle = color; ctx.strokeStyle = "#17204A"; ctx.lineWidth = 1.6; ctx.lineJoin = "round";
+      ctx.beginPath(); pts.forEach(([a, b], i) => i ? ctx.lineTo(a * size, b * size) : ctx.moveTo(a * size, b * size)); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(SHAPES[kind][0][0] * size, 0); ctx.lineTo(SHAPES[kind].at(-1)[0] * size, 0); ctx.stroke();
+      ctx.restore();
+    }
+    function draw() {
+      if (!W) return;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+      const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, "#BFDDFF"); sky.addColorStop(1, "#E8F4FF");
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      const targetEnd = C.line + 4;
+      // Only the one-metre target zone is highlighted; overshooting it does not score.
+      ctx.fillStyle = "rgba(14,159,142,.24)";
+      ctx.fillRect(px(C.line), 0, px(targetEnd) - px(C.line), H - GROUND);
+      ctx.fillStyle = "#7BC47F"; ctx.fillRect(0, H - GROUND, W, GROUND);
+      ctx.fillStyle = "#17204A"; ctx.font = "700 11px Nunito, sans-serif"; ctx.textAlign = "center";
+      for (let m = 0; m <= 20; m += 2) { ctx.fillRect(px(m) - 1, H - GROUND, 2, 6); ctx.fillText(m + " m", px(m), H - 8); }
+      ctx.setLineDash([7, 5]); ctx.lineWidth = 3;
+      ctx.strokeStyle = "#0E9F8E";
+      ctx.beginPath(); ctx.moveTo(px(C.line), H - GROUND); ctx.lineTo(px(C.line), 10);
+      ctx.moveTo(px(targetEnd), H - GROUND); ctx.lineTo(px(targetEnd), 10); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#17204A"; ctx.font = "800 12px Nunito, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("TARGET · " + fmt(C.line) + "–" + fmt(targetEnd) + " m", (px(C.line) + px(targetEnd)) / 2, 24);
+      const hx = px(0), hy = py(1.5), bx = px(-0.7);
+      ctx.strokeStyle = "#17204A"; ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(bx, py(1.75), 7, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx, py(1.5) + 2); ctx.lineTo(bx, py(0.8)); ctx.moveTo(bx, py(0.8)); ctx.lineTo(bx - 6, py(0)); ctx.moveTo(bx, py(0.8)); ctx.lineTo(bx + 6, py(0)); ctx.moveTo(bx, py(1.3)); ctx.lineTo(hx, hy); ctx.stroke();
+      if (run.stage === 0) round.forEach(r => {
+        ctx.fillStyle = r.ok ? "#0E9F8E" : "#F2545B"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(px(Math.min(r.dist, XMAX - 0.4)), H - GROUND - 5, 6, 0, 7); ctx.fill(); ctx.stroke();
+      });
+      if (!flying && !stageDone) {
+        const a = C.angle * Math.PI / 180, len = (0.9 + C.power / 100 * 3.2) * scale;
+        ctx.strokeStyle = "#6544E8"; ctx.fillStyle = "#6544E8"; ctx.lineWidth = 4; ctx.lineCap = "round";
+        const ex = hx + Math.cos(a) * len, ey = hy - Math.sin(a) * len;
+        ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(ex - Math.cos(a - .5) * 11, ey + Math.sin(a - .5) * 11); ctx.lineTo(ex - Math.cos(a + .5) * 11, ey + Math.sin(a + .5) * 11); ctx.closePath(); ctx.fill();
+        drawPlane(0, 1.5, a, design().c, 14, C.design);
+      }
+      if (flying) {
+        const { path, idx, d } = flying;
+        // Defensive checks: a stale animation frame or unexpected state must
+        // never crash the whole game because a path point is missing.
+        if (!Array.isArray(path) || path.length === 0 || !d) {
+          flying = null;
+          return;
+        }
+        const safeIdx = Math.max(0, Math.min(path.length - 1, Number.isFinite(idx) ? Math.floor(idx) : 0));
+        ctx.fillStyle = "rgba(23,32,74,.35)";
+        for (let i = 0; i <= safeIdx && i < path.length; i += 10) {
+          const trailPoint = path[i];
+          if (!trailPoint || !Number.isFinite(trailPoint.x) || !Number.isFinite(trailPoint.y)) continue;
+          ctx.beginPath(); ctx.arc(px(trailPoint.x), py(trailPoint.y), 2, 0, 7); ctx.fill();
+        }
+        const p = path[safeIdx];
+        if (!p || ![p.x, p.y, p.vx, p.vy].every(Number.isFinite)) {
+          flying = null;
+          return;
+        }
+        drawPlane(p.x, p.y, Math.atan2(p.vy, p.vx), d.c, 14, d.k);
+      }
+    }
+    function startThrow() {
+      if (flying || stageDone) return;
+      const d = design(), path = simulate(d, C.angle, C.power);
+      if (!Array.isArray(path) || path.length === 0) {
+        setMsg("The plane could not be launched. Please try again.", true);
+        return;
+      }
+      if (reduceMotion) { landPlane(path); return; }
+      const flight = { path, idx: 0, d, t0: performance.now() };
+      flying = flight;
+      render();
+      requestAnimationFrame(now => tick(now, flight));
+    }
+    function tick(now, expectedFlight) {
+      // Ignore animation callbacks belonging to a previous throw/player.
+      if (!flying || flying !== expectedFlight) return;
+      const f = expectedFlight;
+      if (!Array.isArray(f.path) || f.path.length === 0) {
+        flying = null;
+        render();
+        setMsg("The plane animation was reset safely. Please throw again.", true);
+        return;
+      }
+      f.idx = Math.max(0, Math.min(f.path.length - 1,
+        Math.floor((now - f.t0) / 1000 * SPEED / DT)));
+      draw();
+      if (f.idx >= f.path.length - 1) {
+        flying = null;
+        landPlane(f.path);
+        return;
+      }
+      requestAnimationFrame(nextNow => tick(nextNow, f));
+    }
+    function randomizePlaneTarget() {
+      if (!planeIntro || run.stage !== 0 || planeTargetLocked) return;
+      C.line = rnd(4, 14);
+      planeTargetLocked = true;
+      save();
+      render();
+      setMsg(`Your target is ${fmt(C.line)}–${fmt(C.line + 4)} m. It is locked for all 5 throws!`);
+    }
+    function startPlaneChallenge() {
+      if (!planeIntro || run.stage !== 0) return;
+      if (!planeTargetLocked) randomizePlaneTarget();
+      planeIntro = false;
+      render();
+      setMsg(`Land inside ${fmt(C.line)}–${fmt(C.line + 4)} m. You have 5 throws!`);
+    }
+
+    function landPlane(path) {
+      const dist = path[path.length - 1].x;
+      const targetEnd = C.line + 4;
+      const ok = dist >= C.line && dist <= targetEnd;
+      round.push({ ok, dist });
+      const n = round.length;
+      if (n >= N) completeStage();
+      else {
+        const zone = `${fmt(C.line)}–${fmt(targetEnd)} m`;
+        if (ok) setMsg(`Perfect landing! ${fmt(dist)} m is inside the ${zone} target zone. Score ${points()}, ${N - n} throws left.`);
+        else if (dist < C.line) setMsg(`Too short: ${fmt(dist)} m. Aim for ${zone}. Try adjusting your power or angle. ${N - n} throws left.`, true);
+        else setMsg(`Too far: ${fmt(dist)} m. You overshot the ${zone} target zone. Try adjusting your power or angle. ${N - n} throws left.`, true);
+      }
+      render();
+    }
+    let dragging = false;
+    function aimFrom(e) {
+      const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const dx = x - px(0), dy = py(1.5) - y;
+      C.angle = Math.max(5, Math.min(70, Math.round(Math.atan2(dy, Math.max(dx, 1)) * 180 / Math.PI)));
+      C.power = Math.max(20, Math.min(100, Math.round((Math.hypot(dx, dy) / scale - 0.9) / 3.2 * 100)));
+      render();
+    }
+    cv.addEventListener("pointerdown", e => { if (flying || stageDone || run.stage !== 0) return; dragging = true; cv.setPointerCapture(e.pointerId); aimFrom(e); });
+    cv.addEventListener("pointermove", e => { if (dragging) aimFrom(e); });
+    cv.addEventListener("pointerup", () => { if (dragging) { dragging = false; save(); } });
+    cv.addEventListener("pointercancel", () => { dragging = false; });
+    [["line", "line"], ["angle", "angle"], ["power", "power"]].forEach(([id, k]) => $(id).addEventListener("input", e => { C[k] = parseFloat(e.target.value); save(); render(); }));
+
+    /* ---------- stage 2: number guessing ---------- */
+    function startNumberChallenge() {
+      if (!guessIntro || run.stage !== 1) return;
+      secretNumber = rnd(1, 20);
+      guessAttempts = 0;
+      guessIntro = false;
+      renderNumberGuess();
+      setMsg("A secret number has been chosen. Make your first guess!");
+    }
+
+    function submitNumberGuess(value) {
+      if (guessIntro || stageDone || run.stage !== 1 || guessAttempts >= N) return;
+      const guess = Number(value);
+      if (!Number.isInteger(guess) || guess < 1 || guess > 20) {
+        setMsg("Please enter a whole number from 1 to 20.", true);
+        return;
+      }
+      guessAttempts++;
+      const correct = guess === secretNumber;
+      if (correct) {
+        const score = N - (guessAttempts - 1); // 5, 4, 3, 2, 1 points.
+        round.push({ ok: true, score, guess });
+        setMsg(`Correct! The secret number was ${secretNumber}. You earned ${score} point${score === 1 ? "" : "s"}!`);
+        completeStage();
+      } else if (guessAttempts >= N) {
+        round.push({ ok: false, score: 0, guess });
+        setMsg(`No attempts left! The secret number was ${secretNumber}. You earned 0 points.`, true);
+        completeStage();
+      } else {
+        const left = N - guessAttempts;
+        round.push({ ok: false, score: 0, guess });
+        setMsg(guess < secretNumber ? `Too low! Try a bigger number. ${left} attempt${left === 1 ? "" : "s"} left.` : `Too high! Try a smaller number. ${left} attempt${left === 1 ? "" : "s"} left.`, true);
+      }
+      render();
+    }
+
+    function renderNumberGuess() {
+      if (guessIntro) {
+        $("vDice").innerHTML = `<div class="math-instructions"><h3>Number Guessing Challenge</h3><p>Can you find the secret number?</p><ul><li>A random number between 1 and 20 will be chosen.</li><li>You have 5 attempts to guess it.</li><li>After each guess, the game tells you to go higher or lower.</li><li>First attempt correct = 5 points; second = 4; third = 3; fourth = 2; fifth = 1.</li><li>If you do not guess correctly, you get 0 points.</li></ul><button class="btn big" type="button" id="startNumberChallenge">Start Challenge<small>Mula Cabaran</small></button></div>`;
+        return;
+      }
+      const history = round.map((r, i) => `<span class="chip" style="--bc:${r.ok ? '#0E9F8E' : '#E8473F'}">${i + 1}. ${r.guess} ${r.ok ? '✓' : '✗'}</span>`).join("");
+      const left = N - guessAttempts;
+      $("vDice").innerHTML = `<div class="math-instructions"><h3>Guess the secret number!</h3><p>Choose a whole number from <b>1 to 20</b>.</p><div class="final" style="font-size:2rem">${left}<span> attempts left</span></div><form id="guessForm" class="guess-form"><label for="numberGuess">Your guess / Teka nombor</label><input id="numberGuess" type="number" min="1" max="20" step="1" required ${stageDone ? 'disabled' : ''} placeholder="1–20"><button class="btn big" type="submit" ${stageDone ? 'disabled' : ''}>Submit Guess<small>Hantar Tekaan</small></button></form><div class="parts">${history}</div>${stageDone ? `<p><b>Secret number: ${secretNumber}</b></p>` : ''}</div>`;
+      const form = $("guessForm");
+      if (form) form.addEventListener("submit", e => { e.preventDefault(); submitNumberGuess($("numberGuess").value); });
+    }
+
+    /* ---------- stage 3: math ---------- */
+    function makeQ(k) {
+      let text, ans;
+      for (let tries = 0; tries < 20; tries++) {
+        if (k === "easy") {
+          if (Math.random() < .5) { const a = rnd(3, 12), b = rnd(3, 12); text = `${a} + ${b}`; ans = a + b; }
+          else { const a = rnd(8, 20), b = rnd(2, a - 1); text = `${a} − ${b}`; ans = a - b; }
+        } else if (k === "mid") { const a = rnd(2, 9), b = rnd(2, 9); text = `${a} × ${b}`; ans = a * b; }
+        else {
+          const t = rnd(0, 2);
+          if (t === 0) { const a = rnd(3, 9), b = rnd(3, 9), c = rnd(2, 20); text = `${a} × ${b} + ${c}`; ans = a * b + c; }
+          else if (t === 1) { const a = rnd(3, 9), b = rnd(3, 9), c = rnd(2, a * b - 1); text = `${a} × ${b} − ${c}`; ans = a * b - c; }
+          else { const b = rnd(3, 9), a = rnd(3, 12), c = rnd(2, 15); text = `${a * b} ÷ ${b} + ${c}`; ans = a + c; }
+        }
+        if (!seen.has(text)) break;
+      }
+      seen.add(text);
+      const set = new Set([ans]);
+      for (const d of [1, -1, 2, -2, 10, -10, 3, -3, 5, -5].sort(() => Math.random() - .5)) { if (set.size >= 4) break; if (ans + d >= 0) set.add(ans + d); }
+      return { text, ans, opts: [...set].sort(() => Math.random() - .5) };
+    }
+    function stopMathTimer() {
+      if (mathTimer !== null) { clearInterval(mathTimer); mathTimer = null; }
+    }
+
+    function updateMathTimer() {
+      const remainingMs = Math.max(0, mathDeadline - Date.now());
+      const seconds = Math.ceil(remainingMs / 1000);
+      const label = $("mathTime"), fill = $("mathTimerFill"), box = $("mathTimerBox");
+      if (label) label.textContent = `${seconds}s`;
+      if (fill) fill.style.width = `${remainingMs / (MATH_TIME_LIMIT * 1000) * 100}%`;
+      if (box) box.classList.toggle("urgent", seconds <= 5);
+      return remainingMs;
+    }
+
+    function scheduleNextMathQuestion(questionAtEnd) {
+      const id = runId;
+      questionTimer = setTimeout(() => {
+        questionTimer = null;
+        if (id !== runId || q !== questionAtEnd) return;
+        if (round.length >= N) completeStage(); else newQ();
+        render();
+      }, 1100);
+    }
+
+    function startMathTimer() {
+      stopMathTimer();
+      if (!mathTimerEnabled) return;
+      mathDeadline = Date.now() + MATH_TIME_LIMIT * 1000;
+      updateMathTimer();
+      const questionAtStart = q, id = runId;
+      mathTimer = setInterval(() => {
+        if (id !== runId || q !== questionAtStart || answered || stageDone || run.stage !== 2) {
+          stopMathTimer();
+          return;
+        }
+        if (updateMathTimer() <= 0) timeOutMathQuestion(questionAtStart);
+      }, 100);
+    }
+
+    function newQ() {
+      stopMathTimer();
+      q = makeQ(C.mathLevel);
+      answered = false;
+      startMathTimer();
+    }
+
+    function startMathQuiz() {
+      if (!mathIntro || run.stage !== 2) return;
+      mathIntro = false;
+      mathTimerEnabled = true;
+      newQ(); // The first question's 10-second countdown starts immediately.
+      render();
+    }
+
+    function renderMath() {
+      if (mathIntro) {
+        $("vMath").innerHTML = `<div class="math-instructions">
+          <h3>Ready for the Math Quiz?</h3>
+          <p>Get ready! You will have 10 seconds to answer each question.</p>
+          <ul>
+            <li>There are 5 questions.</li>
+            <li>Each correct answer earns 1 point.</li>
+            <li>Wrong answers and unanswered questions earn 0 points.</li>
+            <li>The countdown starts when you press Start Quiz.</li>
+          </ul>
+          <button class="btn big" type="button" id="startMathQuiz">Start Quiz<small>Mula Kuiz</small></button>
+        </div>`;
+        return;
+      }
+      if (!q) newQ();
+      const remaining = Math.max(0, Math.ceil((mathDeadline - Date.now()) / 1000));
+      const timerLabel = `${remaining}s`;
+      const timerHint = "Time remaining / Masa tinggal";
+      $("vMath").innerHTML = `<div class="math-timer" id="mathTimerBox"><span>${timerHint}</span><strong id="mathTime">${timerLabel}</strong></div><div class="math-timer-track"><i class="math-timer-fill" id="mathTimerFill" style="width:${remaining / MATH_TIME_LIMIT * 100}%"></i></div><div class="question">${q.text} = ?</div><div class="opts">${q.opts.map((o, i) => `<button class="opt" data-o="${i}" ${answered || stageDone ? 'disabled' : ''}>${o}</button>`).join("")}</div>`;
+      updateMathTimer();
+    }
+
+    function finishMathQuestion(question, ok, message) {
+      if (answered || stageDone || q !== question) return;
+      answered = true;
+      stopMathTimer();
+      round.push({ ok });
+      document.querySelectorAll(".opt").forEach((b, j) => {
+        b.disabled = true;
+        if (question.opts[j] === question.ans) b.classList.add("right");
+      });
+      setMsg(message, !ok);
+      renderTracker();
+      scheduleNextMathQuestion(question);
+    }
+
+    function timeOutMathQuestion(question) {
+      finishMathQuestion(question, false, `Time's up! ${question.text} = ${question.ans}. No point awarded.`);
+    }
+
+    function pick(i) {
+      if (answered || stageDone || !q) return;
+      const question = q;
+      const ok = question.opts[i] === question.ans;
+      if (ok) finishMathQuestion(question, true, `Correct! Score ${points() + 1}.`);
+      else finishMathQuestion(question, false, `Not quite. ${question.text} = ${question.ans}.`);
+      const selected = document.querySelectorAll(".opt")[i];
+      if (selected && !ok) selected.classList.add("wrong");
+    }
+
+    /* ---------- flow between stages ---------- */
+    function completeStage() {
+      const s = run.stage, sc = points();
+      run.scores[s] = sc; stageDone = true;
+      setMsg(s < 2 ? `${STAGES[s].en} done: ${sc} out of ${N}! Tap the button to go on.` : `Quiz done: ${sc} out of ${N}! Tap the button to see your total.`, sc < 3);
+    }
+    function advance() {
+      if (run.stage < 2) run.stage++;
+      else {
+        run.stage = 3;
+        const record = {
+          timestamp: new Date().toISOString(),
+          player_number: players.length + 1,
+          player_name: currentPlayerName,
+          plane_score: run.scores[0],
+          dice_score: run.scores[1], // Keep this key for the existing Google Apps Script column mapping.
+          math_score: run.scores[2],
+          total_score: sum(run.scores),
+          plane_design: C.design,
+          plane_line_m: C.line,
+          dice_difficulty: C.diceLevel,
+          math_difficulty: C.mathLevel
+        };
+        players.push({
+          name: currentPlayerName,
+          s: [...run.scores]
+        });
+        save();
+        sendRecordToSheet(record);
+      }
+      round = []; stageDone = false; busy = false; seen = new Set(); dice = [null, null];
+      if (run.stage === 0) { planeIntro = true; planeTargetLocked = false; }
+      if (run.stage === 1) { guessIntro = true; secretNumber = null; guessAttempts = 0; }
+      if (run.stage === 2) {
+        stopMathTimer();
+        mathIntro = true;
+        mathTimerEnabled = false;
+        q = null;
+        answered = false;
+      }
+      setMsg(run.stage === 0 ? "Randomize your paper-plane target to begin." : run.stage === 1 ? "Read the instructions and start the number challenge." : run.stage === 2 ? "Read the instructions and start the Math Quiz." : "All done! Next player, ready?");
+      render();
+    }
+    function newPlayer() {
+      // Cancel callbacks from the previous player before resetting the game state.
+      runId++;
+      if (diceTimer !== null) { clearInterval(diceTimer); diceTimer = null; }
+      if (questionTimer !== null) { clearTimeout(questionTimer); questionTimer = null; }
+      stopMathTimer();
+      mathTimerEnabled = false;
+      mathIntro = true;
+      run = { stage: 0, scores: [0, 0, 0] }; round = []; stageDone = false; busy = false; flying = null; seen = new Set(); dice = [null, null]; q = null; answered = false;
+      planeIntro = true; planeTargetLocked = false; guessIntro = true; secretNumber = null; guessAttempts = 0;
+      setMsg("Randomize your paper-plane target to begin.");
+      render();
+    }
+
+    function showNameEntry() {
+      $("gamePanel").hidden = true;
+      $("playerEntry").hidden = false;
+      $("playerName").value = "";
+      $("playerNameError").textContent = "";
+      $("playerName").focus();
+    }
+
+    $("playerName").addEventListener("input", () => {
+      $("playerNameError").textContent = "";
+    });
+
+    $("playerForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const enteredName = $("playerName").value.trim().replace(/\s+/g, " ");
+      if (!enteredName) {
+        $("playerNameError").textContent = "Please enter a name / Sila masukkan nama.";
+        $("playerName").focus();
+        return;
+      }
+      const duplicate = usedPlayerNames.has(normalizePlayerName(enteredName));
+      if (duplicate) {
+        $("playerNameError").textContent = "This name has already been used. Please enter a different name.";
+        $("playerName").focus();
+        return;
+      }
+      $("playerNameError").textContent = "";
+      currentPlayerName = enteredName;
+      usedPlayerNames.add(normalizePlayerName(enteredName));
+      $("playerEntry").hidden = true;
+      $("gamePanel").hidden = false;
+      if (run.stage === 3) newPlayer();
+      else {
+        setMsg("Pick a plane, aim, then tap Throw! You get 5 throws.");
+        render();
+      }
+    });
+
+    $("go").addEventListener("click", () => {
+      if (run.stage === 3) showNameEntry();
+      else if (stageDone) advance();
+      else if (run.stage === 0) startThrow();
+    });
+    $("randomizePlaneTarget").addEventListener("click", randomizePlaneTarget);
+    $("startPlaneChallenge").addEventListener("click", startPlaneChallenge);
+    $("vDice").addEventListener("click", e => { if (e.target.closest("#startNumberChallenge")) startNumberChallenge(); });
+    $("vMath").addEventListener("click", e => {
+      if (e.target.closest("#startMathQuiz")) { startMathQuiz(); return; }
+      const b = e.target.closest("[data-o]");
+      if (b) pick(Number(b.dataset.o));
+    });
+    $("pills").addEventListener("click", e => {
+      const b = e.target.closest("[data-v]"); if (!b || b.disabled) return;
+      const s = run.stage;
+      if (s === 0) C.design = b.dataset.v; else if (s === 2) { C.mathLevel = b.dataset.v; if (!mathIntro) newQ(); }
+      save(); render();
+    });
+
+    /* ---------- rendering ---------- */
+    function renderTracker() {
+      $("throws").innerHTML = Array.from({ length: N }, (_, i) => { const r = round[i]; return `<span class="tdot ${r ? (r.ok ? 'hit' : 'miss') : i === round.length && !stageDone ? 'next' : ''}">${r ? (r.ok ? '✓' : '✗') : ''}</span>` }).join("");
+    }
+    function rank(t) {
+      return t >= 13 ? ["Super Star!", "Bintang Super!"] : t >= 9 ? ["Great job!", "Hebat!"] : t >= 5 ? ["Good try!", "Bagus, cuba lagi!"] : ["Keep practising!", "Teruskan berlatih!"];
+    }
+    function render() {
+      const s = run.stage, st = STAGES[s] || { c: "#FFB020" };
+      document.documentElement.style.setProperty("--c", st.c);
+      const stepHTML = STAGES.map((x, i) => { const done = i < s || (i === s && stageDone); return `<li class="step ${i === s ? 'now' : done ? 'done' : ''}" style="--sc:${x.c}"><small>${i + 1}</small>${x.en}${done ? `<b>${run.scores[i]}/${N}</b>` : ''}</li>` }).join("");
+      $("steps").innerHTML = stepHTML + `<li class="step ${s === 3 ? 'now' : ''}" style="--sc:#FFB020"><small>★</small>Total${s === 3 ? `<b>${sum(run.scores)}/${3 * N}</b>` : ''}</li>`;
+      const lock = busy || !!flying || (round.length > 0 && !stageDone);
+      if (s === 3) {
+        $("gTitle").innerHTML = `Your result<small>Keputusan anda</small>`; $("gTag").textContent = "Total out of 15";
+        $("pills").innerHTML = "";
+      } else {
+        $("gTitle").innerHTML = `${st.title}<small>${st.sub}</small>`; $("gTag").textContent = st.tag;
+        const list = s === 0 ? DESIGNS.map(d => ({ k: d.k, c: d.c, html: `${icon(d.k)}${d.en} · ${d.bm}`, on: C.design === d.k })) :
+          s === 1 ? [] : MATH_LEVELS.map(l => ({ k: l.k, c: l.c, html: `${l.en} · ${l.bm}<small>${l.note}</small>`, on: C.mathLevel === l.k }));
+        $("pills").innerHTML = (s === 0 && planeIntro) || s === 1 ? "" : list.map(p => `<button class="pill" style="--bc:${p.c}" data-v="${p.k}" aria-pressed="${p.on}" ${lock ? 'disabled' : ''}>${p.html}</button>`).join("");
+      }
+      $("vPlane").hidden = s !== 0; $("vDice").hidden = s !== 1; $("vMath").hidden = s !== 2; $("vDone").hidden = s !== 3;
+      $("throws").hidden = s === 3;
+      if (s === 0) {
+        $("planeIntroBox").hidden = !planeIntro;
+        $("planePlayArea").hidden = planeIntro;
+        $("randomizePlaneTarget").disabled = planeTargetLocked;
+        $("startPlaneChallenge").disabled = !planeTargetLocked;
+        $("planeTargetPreview").textContent = planeTargetLocked ? `Your target: ${fmt(C.line)}–${fmt(C.line + 4)} m` : "Target not selected yet";
+        $("line").value = C.line; $("angle").value = C.angle; $("power").value = C.power;
+        $("lineOut").textContent = fmt(C.line) + "–" + fmt(C.line + 4) + " m"; $("angleOut").textContent = C.angle + "°"; $("powerOut").textContent = C.power + "%";
+        $("angle").disabled = $("power").disabled = busy || !!flying || stageDone;
+        $("line").disabled = true;
+        $("badgeScore").textContent = points(); $("badgeThrow").textContent = Math.min(round.length + 1, N);
+        if (!W || cv.clientWidth !== lastW) resize(); else draw();
+      }
+      if (s === 1) renderNumberGuess();
+      if (s === 2) renderMath();
+      if (s === 3) {
+        const t = sum(run.scores), [en, bm] = rank(t);
+        $("vDone").innerHTML = `<div class="final">${t}<span> / ${3 * N}</span></div><div class="rank">${en} <span style="color:var(--muted);font-size:.6em">${bm}</span></div><div class="parts">${STAGES.map((x, i) => `<span class="chip" style="--bc:${x.c}">${x.en}<b>${run.scores[i]}/${N}</b></span>`).join("")}</div>`;
+      }
+      renderTracker();
+      const go = $("go");
+      go.hidden = (s === 0 && planeIntro) || (s === 1 && (guessIntro || !stageDone)) || (s === 2 && !stageDone);
+      go.disabled = busy || !!flying;
+      if (s === 3) go.innerHTML = "Next player<small>Pemain seterusnya</small>";
+      else if (stageDone) go.innerHTML = s < 2 ? `Continue: ${STAGES[s + 1].en}<small>Seterusnya: ${STAGES[s + 1].bm}</small>` : `See my total<small>Lihat jumlah markah</small>`;
+      else if (s === 0) go.innerHTML = "Throw!<small>Baling!</small>";
+      else if (s === 1) go.innerHTML = "Continue<small>Seterusnya</small>";
+      else go.hidden = true;
+      renderResults();
+    }
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function renderResults() {
+      const n = players.length;
+      const ms = [0, 1, 2].map(i => mean(players.map(p => p.s[i])));
+      const max = Math.max(...ms);
+      $("bars").innerHTML = STAGES.map((x, i) => `<div class="bar ${n && ms[i] === max && max > 0 ? 'top' : ''}" style="--bc:${x.c}"><span class="v">${n ? fmt(ms[i], 1) + ' / ' + N : '–'}</span><span class="fill" style="height:${n ? Math.max(ms[i] / N * 100, 4) : 0}%"></span></div>`).join("");
+      $("labels").innerHTML = STAGES.map((x, i) => `<span>${x.en}<small>${x.bm}</small><small>${n ? `${Math.min(...players.map(p => p.s[i]))}–${Math.max(...players.map(p => p.s[i]))}` : 'no data yet'}</small></span>`).join("");
+
+      // Highest total score appears first. Players with tied scores keep their original order.
+      const ranked = players
+        .map((p, originalIndex) => ({ ...p, originalIndex, totalScore: sum(p.s) }))
+        .sort((a, b) => b.totalScore - a.totalScore || a.originalIndex - b.originalIndex);
+
+      const podiumOrder = [
+        { player: ranked[1], place: "second", rank: 2, medal: "🏆" },
+        { player: ranked[0], place: "first", rank: 1, medal: "👑" },
+        { player: ranked[2], place: "third", rank: 3, medal: "🥉" }
+      ].filter(item => item.player);
+
+      if (!n) {
+        $("ranking").innerHTML = `<h3 class="ranking-title">TOP RANKINGS</h3><div class="ranking-empty">No players yet. Complete all three games to appear on the leaderboard!</div>`;
+      } else {
+        const podiumHTML = podiumOrder.map(item => {
+          const playerName = escapeHTML(item.player.name || `Player ${item.player.originalIndex + 1}`);
+          return `<div class="podium-place ${item.place}">
+            <div class="podium-medal" aria-label="Rank ${item.rank}">${item.medal}</div>
+            <div class="podium-name">${playerName}</div>
+            <div class="podium-score">${item.player.totalScore}/15</div>
+            <div class="podium-block">${item.rank}</div>
+          </div>`;
+        }).join("");
+        const remainingHTML = ranked.slice(3).map((player, index) => {
+          const playerName = escapeHTML(player.name || `Player ${player.originalIndex + 1}`);
+          return `<div class="ranking-row"><span class="ranking-number">${index + 4}</span><span class="ranking-player">${playerName}</span><span class="ranking-points">${player.totalScore}/15</span></div>`;
+        }).join("");
+        $("ranking").innerHTML = `<h3 class="ranking-title">TOP RANKINGS</h3>
+          <div class="podium">${podiumHTML}</div>
+          ${remainingHTML ? `<div class="ranking-list">${remainingHTML}</div>` : ""}
+          <p class="ranking-caption">Rankings are based on total score out of 15. Ties keep the earlier entry first.</p>`;
+      }
+
+      const tot = n ? mean(players.map(p => sum(p.s))) : 0, lo = ms.indexOf(Math.min(...ms)), hi = ms.indexOf(max);
+      $("best").textContent = !n ? "Finish all three stages to add the first player to the chart." :
+        `Average total: ${fmt(tot, 1)} out of ${3 * N}. Highest scoring stage: ${STAGES[hi].en} (${fmt(max, 1)}). Lowest: ${STAGES[lo].en} (${fmt(ms[lo], 1)}).`;
+      $("playersN").textContent = `${n} players saved`;
+      $("total").textContent = n;
+    }
+    function escapeHTML(value) {
+      return String(value ?? "").replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+    document.addEventListener("click", e => {
+      const b = e.target.closest("[data-reset]"); if (!b) return;
+      if (!b.classList.contains("armed")) {
+        b.dataset.label = b.textContent; b.classList.add("armed"); b.textContent = "Tap again to clear";
+        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("armed"); b.textContent = b.dataset.label }, 3000); return;
+      }
+      clearTimeout(b._t); b.classList.remove("armed"); b.textContent = b.dataset.label;
+      // Clear this browser's saved results and immediately redraw the dashboard.
+      players = [];
+      usedPlayerNames = new Set();
+      save();
+      runId++;
+      stopMathTimer();
+      if (diceTimer !== null) { clearInterval(diceTimer); diceTimer = null; }
+      if (questionTimer !== null) { clearTimeout(questionTimer); questionTimer = null; }
+      mathTimerEnabled = false;
+      mathIntro = true;
+      currentPlayerName = "";
+      run = { stage: 0, scores: [0, 0, 0] };
+      round = []; stageDone = false; busy = false; flying = null;
+      seen = new Set(); dice = [null, null]; q = null; answered = false;
+      showNameEntry();
+      renderResults();
+      render();
+      setMsg("Results cleared. Ready for the first player!");
+    });
+    window.addEventListener("resize", () => { if (run.stage === 0) resize(); });
+    $("gamePanel").hidden = true;
+    $("playerEntry").hidden = false;
+    render();
+  </script>
+</body>
+
+</html>
