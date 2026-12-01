@@ -1171,9 +1171,11 @@
       </div>
       <div class="ranking-board" id="ranking" aria-live="polite"></div>
       <div class="best" id="best"></div>
-      <div class="foot"><span id="playersN"></span><button class="btn ghost" type="button" id="refreshLeaderboard">Refresh leaderboard</button></div>
+      <div class="foot"><span id="playersN"></span><button class="btn ghost" type="button"
+          id="refreshLeaderboard">Refresh leaderboard</button></div>
       <p class="hint" id="leaderboardStatus" aria-live="polite">Connecting to the central Google Sheets leaderboard…</p>
-      <p class="hint">Google Sheets is the source of truth. Add, edit or delete records in the “Game Records” tab; the leaderboard will sync automatically.</p>
+      <p class="hint">Google Sheets is the source of truth. Add, edit or delete records in the “Game Records” tab; the
+        leaderboard will sync automatically.</p>
     </section>
   </div>
 
@@ -1543,7 +1545,7 @@
     /* ---------- stage 2: number guessing ---------- */
     function startNumberChallenge() {
       if (!guessIntro || run.stage !== 1) return;
-      secretNumber = rnd(1, 20);
+      secretNumber = rnd(1, 10);
       guessAttempts = 0;
       guessIntro = false;
       guessFeedback = "Make your first guess!";
@@ -1554,8 +1556,8 @@
     function submitNumberGuess(value) {
       if (guessIntro || stageDone || run.stage !== 1 || guessAttempts >= N) return;
       const guess = Number(value);
-      if (!Number.isInteger(guess) || guess < 1 || guess > 20) {
-        guessFeedback = "Please enter a whole number from 1 to 20.";
+      if (!Number.isInteger(guess) || guess < 1 || guess > 10) {
+        guessFeedback = "Please enter a whole number from 1 to 10.";
         guessFeedbackMiss = true;
         renderNumberGuess();
         return;
@@ -1586,14 +1588,14 @@
 
     function renderNumberGuess() {
       if (guessIntro) {
-        $("vDice").innerHTML = `<div class="math-instructions"><h3>Number Guessing Challenge</h3><p>Can you find the secret number?</p><ul><li>A random number between 1 and 20 will be chosen.</li><li>You have 5 attempts to guess it.</li><li>After each guess, the game tells you to go higher or lower.</li><li>First attempt correct = 5 points; second = 4; third = 3; fourth = 2; fifth = 1.</li><li>If you do not guess correctly, you get 0 points.</li></ul><button class="btn big" type="button" id="startNumberChallenge">Start Challenge<small>Mula Cabaran</small></button></div>`;
+        $("vDice").innerHTML = `<div class="math-instructions"><h3>Number Guessing Challenge</h3><p>Can you find the secret number?</p><ul><li>A random number between 1 and 10 will be chosen.</li><li>You have 5 attempts to guess it.</li><li>After each guess, the game tells you to go higher or lower.</li><li>First attempt correct = 5 points; second = 4; third = 3; fourth = 2; fifth = 1.</li><li>If you do not guess correctly, you get 0 points.</li></ul><button class="btn big" type="button" id="startNumberChallenge">Start Challenge<small>Mula Cabaran</small></button></div>`;
         return;
       }
       const history = round.map((r, i) => `<span class="chip" style="--bc:${r.ok ? '#0E9F8E' : '#E8473F'}">${i + 1}. ${r.guess} ${r.ok ? '✓' : '✗'}</span>`).join("");
       const left = N - guessAttempts;
       const feedbackClass = guessFeedbackMiss ? "msg miss" : "msg";
       const feedbackText = guessFeedback || "&nbsp;";
-      $("vDice").innerHTML = `<div class="math-instructions"><h3>Guess the secret number!</h3><p>Choose a whole number from <b>1 to 20</b>.</p><p id="guessFeedback" class="${feedbackClass}" aria-live="polite">${feedbackText}</p><div class="final" style="font-size:2rem">${left}<span> attempts left</span></div><form id="guessForm" class="guess-form"><label for="numberGuess">Your guess / Teka nombor</label><input id="numberGuess" type="number" min="1" max="20" step="1" required ${stageDone ? 'disabled' : ''} placeholder="1–20"><button class="btn big" type="submit" ${stageDone ? 'disabled' : ''}>Submit Guess<small>Hantar Tekaan</small></button></form><div class="parts">${history}</div>${stageDone ? `<p><b>Secret number: ${secretNumber}</b></p>` : ''}</div>`;
+      $("vDice").innerHTML = `<div class="math-instructions"><h3>Guess the secret number!</h3><p>Choose a whole number from <b>1 to 10</b>.</p><p id="guessFeedback" class="${feedbackClass}" aria-live="polite">${feedbackText}</p><div class="final" style="font-size:2rem">${left}<span> attempts left</span></div><form id="guessForm" class="guess-form"><label for="numberGuess">Your guess / Teka nombor</label><input id="numberGuess" type="number" min="1" max="10" step="1" required ${stageDone ? 'disabled' : ''} placeholder="1–10"><button class="btn big" type="submit" ${stageDone ? 'disabled' : ''}>Submit Guess<small>Hantar Tekaan</small></button></form><div class="parts">${history}</div>${stageDone ? `<p><b>Secret number: ${secretNumber}</b></p>` : ''}</div>`;
       const form = $("guessForm");
       if (form) form.addEventListener("submit", e => { e.preventDefault(); submitNumberGuess($("numberGuess").value); });
     }
