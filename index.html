@@ -1104,7 +1104,7 @@
         <input id="playerName" name="playerName" type="text" maxlength="60" placeholder="Enter your name here"
           autocomplete="off" required aria-describedby="playerNameError">
         <p class="player-name-error" id="playerNameError" role="alert"></p>
-        <button class="btn big" type="submit">Start Game<small>Mula Permainan</small></button>
+        <button class="btn big" id="startGameButton" type="submit">Start Game<small>Mula Permainan</small></button>
       </form>
     </section>
 
@@ -1113,17 +1113,17 @@
         <h2 id="gTitle"></h2>
         <span class="tag" id="gTag"></span>
       </div>
+      <p class="tag" id="playerIdentity" style="align-self:flex-start" hidden></p>
       <div class="pills" id="pills" role="group" aria-label="Choose"></div>
 
       <div id="vPlane">
         <div class="math-instructions" id="planeIntroBox">
           <h3>Paper Plane Challenge</h3>
-          <p>Randomize your target, then try to land inside its 4-metre zone!</p>
+          <p>Randomize your target, then try to land inside its 2-metre zone!</p>
           <ul>
-            <li>Choose your paper plane.</li>
             <li>You have 5 throws.</li>
             <li>One random target from 4 m to 14 m will be selected.</li>
-            <li>For example, a 6 m target means landing between 6 m and 10 m.</li>
+            <li>For example, a 6 m target means landing between 6 m and 8 m.</li>
             <li>Each perfect landing earns 1 point. Too short or too far earns 0.</li>
             <li>Your target stays the same for all 5 throws.</li>
           </ul>
@@ -1171,11 +1171,9 @@
       </div>
       <div class="ranking-board" id="ranking" aria-live="polite"></div>
       <div class="best" id="best"></div>
-      <div class="foot"><span id="playersN"></span><button class="btn ghost" type="button"
-          id="refreshLeaderboard">Refresh leaderboard</button></div>
+      <div class="foot"><span id="playersN"></span><button class="btn ghost" type="button" id="refreshLeaderboard">Refresh leaderboard</button></div>
       <p class="hint" id="leaderboardStatus" aria-live="polite">Connecting to the central Google Sheets leaderboard…</p>
-      <p class="hint">Google Sheets is the source of truth. Add, edit or delete records in the “Game Records” tab; the
-        leaderboard will sync automatically.</p>
+      <p class="hint">Google Sheets is the source of truth. Add, edit or delete records in the “Game Records” tab; the leaderboard will sync automatically.</p>
     </section>
   </div>
 
@@ -1221,8 +1219,7 @@
     let players = [];
     let leaderboardLoading = false;
     let leaderboardCallbackId = 0;
-    let usedPlayerNames = new Set();
-    const normalizePlayerName = name => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+    let registrationCallbackId = 0;
 
     try {
       const r = JSON.parse(localStorage.getItem(KEY) || "null");
@@ -1255,12 +1252,15 @@
 
         players = data.players.map(p => {
           const scores = Array.isArray(p.s) ? p.s : [];
+          const playerNumber = Number(p.playerNumber || p.player_number || 0);
+          const originalName = String(p.name || "");
           return {
-            name: String(p.name || ""),
+            name: originalName,
+            playerNumber,
+            displayName: playerNumber > 0 ? `${originalName} #${String(playerNumber).padStart(4, "0")}` : originalName,
             s: [0, 1, 2].map(i => Math.max(0, Math.min(N, Number(scores[i]) || 0)))
           };
         });
-        usedPlayerNames = new Set(players.map(p => normalizePlayerName(p.name)));
         $("leaderboardStatus").textContent = "Live from Google Sheets · Updated just now";
         renderResults();
       };
@@ -1277,6 +1277,40 @@
           $("leaderboardStatus").textContent = "Leaderboard is taking too long to respond. Retrying automatically.";
         }
       }, 12000);
+    }
+
+
+    // Ask Google Apps Script for a globally unique player number before the game starts.
+    // JSONP lets GitHub Pages read the registration response without a CORS proxy.
+    function registerPlayerWithSheet(name) {
+      return new Promise((resolve, reject) => {
+        if (!SHEETS_WEB_APP_URL) {
+          reject(new Error("Google Sheets is not configured. Please contact the booth organiser."));
+          return;
+        }
+        const callbackName = "boothRegisterCallback" + (++registrationCallbackId);
+        const script = document.createElement("script");
+        let finished = false;
+        const cleanup = () => {
+          if (finished) return;
+          finished = true;
+          clearTimeout(timeout);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+        };
+        window[callbackName] = data => {
+          cleanup();
+          if (data && data.ok === true && Number(data.playerNumber) > 0) resolve(Number(data.playerNumber));
+          else reject(new Error(data && data.error ? data.error : "Could not assign a player number."));
+        };
+        script.onerror = () => { cleanup(); reject(new Error("Could not connect to Google Sheets. Please try again.")); };
+        const timeout = setTimeout(() => {
+          cleanup();
+          reject(new Error("Player registration timed out. Please try again."));
+        }, 12000);
+        script.src = SHEETS_WEB_APP_URL + "?action=register&name=" + encodeURIComponent(name) + "&callback=" + callbackName + "&_=" + Date.now();
+        document.head.appendChild(script);
+      });
     }
 
     function sendRecordToSheet(record) {
@@ -1306,6 +1340,8 @@
 
     let run = { stage: 0, scores: [0, 0, 0] };   // the player who is playing now
     let currentPlayerName = "";
+    let currentPlayerNumber = 0;
+    let currentDisplayName = "";
     let round = [], stageDone = false, busy = false;
     let flying = null, dice = [null, null], q = null, answered = false, seen = new Set();
     const MATH_TIME_LIMIT = 10;
@@ -1700,7 +1736,7 @@
         run.stage = 3;
         const record = {
           timestamp: new Date().toISOString(),
-          player_number: "",
+          player_number: currentPlayerNumber,
           player_name: currentPlayerName,
           plane_score: run.scores[0],
           dice_score: run.scores[1], // Keep this key for the existing Google Apps Script column mapping.
@@ -1745,6 +1781,7 @@
       $("playerEntry").hidden = false;
       $("playerName").value = "";
       $("playerNameError").textContent = "";
+      $("playerIdentity").hidden = true;
       $("playerName").focus();
     }
 
@@ -1752,7 +1789,7 @@
       $("playerNameError").textContent = "";
     });
 
-    $("playerForm").addEventListener("submit", e => {
+    $("playerForm").addEventListener("submit", async e => {
       e.preventDefault();
       const enteredName = $("playerName").value.trim().replace(/\s+/g, " ");
       if (!enteredName) {
@@ -1760,21 +1797,31 @@
         $("playerName").focus();
         return;
       }
-      const duplicate = usedPlayerNames.has(normalizePlayerName(enteredName));
-      if (duplicate) {
-        $("playerNameError").textContent = "This name has already been used. Please enter a different name.";
+
+      const startButton = $("startGameButton");
+      startButton.disabled = true;
+      startButton.innerHTML = "Assigning player ID…<small>Please wait</small>";
+      $("playerNameError").textContent = "Connecting to the central player register…";
+      try {
+        currentPlayerNumber = await registerPlayerWithSheet(enteredName);
+        currentPlayerName = enteredName;
+        currentDisplayName = `${enteredName} #${String(currentPlayerNumber).padStart(4, "0")}`;
+        $("playerNameError").textContent = "";
+        $("playerIdentity").textContent = `Player: ${currentDisplayName}`;
+        $("playerIdentity").hidden = false;
+        $("playerEntry").hidden = true;
+        $("gamePanel").hidden = false;
+        if (run.stage === 3) newPlayer();
+        else {
+          setMsg("Pick a plane, aim, then tap Throw! You get 5 throws.");
+          render();
+        }
+      } catch (error) {
+        $("playerNameError").textContent = error.message || "Could not register player. Please try again.";
         $("playerName").focus();
-        return;
-      }
-      $("playerNameError").textContent = "";
-      currentPlayerName = enteredName;
-      usedPlayerNames.add(normalizePlayerName(enteredName));
-      $("playerEntry").hidden = true;
-      $("gamePanel").hidden = false;
-      if (run.stage === 3) newPlayer();
-      else {
-        setMsg("Pick a plane, aim, then tap Throw! You get 5 throws.");
-        render();
+      } finally {
+        startButton.disabled = false;
+        startButton.innerHTML = "Start Game<small>Mula Permainan</small>";
       }
     });
 
@@ -1880,7 +1927,7 @@
         $("ranking").innerHTML = `<h3 class="ranking-title">TOP RANKINGS</h3><div class="ranking-empty">No players yet. Complete all three games to appear on the leaderboard!</div>`;
       } else {
         const podiumHTML = podiumOrder.map(item => {
-          const playerName = escapeHTML(item.player.name || `Player ${item.player.originalIndex + 1}`);
+          const playerName = escapeHTML(item.player.displayName || item.player.name || `Player ${item.player.originalIndex + 1}`);
           return `<div class="podium-place ${item.place}">
             <div class="podium-medal" aria-label="Rank ${item.rank}">${item.medal}</div>
             <div class="podium-name">${playerName}</div>
@@ -1889,7 +1936,7 @@
           </div>`;
         }).join("");
         const remainingHTML = ranked.slice(3).map((player, index) => {
-          const playerName = escapeHTML(player.name || `Player ${player.originalIndex + 1}`);
+          const playerName = escapeHTML(player.displayName || player.name || `Player ${player.originalIndex + 1}`);
           return `<div class="ranking-row"><span class="ranking-number">${index + 4}</span><span class="ranking-player">${playerName}</span><span class="ranking-points">${player.totalScore}/15</span></div>`;
         }).join("");
         $("ranking").innerHTML = `<h3 class="ranking-title">TOP RANKINGS</h3>
