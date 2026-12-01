@@ -1118,11 +1118,12 @@
       <div id="vPlane">
         <div class="math-instructions" id="planeIntroBox">
           <h3>Paper Plane Challenge</h3>
-          <p>Randomize your target, then try to land inside its 2-metre zone!</p>
+          <p>Randomize your target, then try to land inside its 4-metre zone!</p>
           <ul>
+            <li>Choose your paper plane.</li>
             <li>You have 5 throws.</li>
             <li>One random target from 4 m to 14 m will be selected.</li>
-            <li>For example, a 6 m target means landing between 6 m and 8 m.</li>
+            <li>For example, a 6 m target means landing between 6 m and 10 m.</li>
             <li>Each perfect landing earns 1 point. Too short or too far earns 0.</li>
             <li>Your target stays the same for all 5 throws.</li>
           </ul>
@@ -1170,9 +1171,11 @@
       </div>
       <div class="ranking-board" id="ranking" aria-live="polite"></div>
       <div class="best" id="best"></div>
-      <div class="foot"><span id="playersN"></span><button class="btn ghost" data-reset>Clear results</button></div>
-      <p class="hint">Clear results removes the leaderboard saved in this browser only. It does not delete records
-        already sent to Google Sheets.</p>
+      <div class="foot"><span id="playersN"></span><button class="btn ghost" type="button"
+          id="refreshLeaderboard">Refresh leaderboard</button></div>
+      <p class="hint" id="leaderboardStatus" aria-live="polite">Connecting to the central Google Sheets leaderboard…</p>
+      <p class="hint">Google Sheets is the source of truth. Add, edit or delete records in the “Game Records” tab; the
+        leaderboard will sync automatically.</p>
     </section>
   </div>
 
@@ -1214,42 +1217,92 @@
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let C = { design: "glider", line: 8, angle: 25, power: 65, diceLevel: "mid", mathLevel: "mid" };   // choices (remembered)
-    let players = [];                                                                     // finished players: {name, s:[plane,dice,math]}
-    let savedUsedNames = [];
+    // The leaderboard is loaded from Google Sheets, never from localStorage.
+    let players = [];
+    let leaderboardLoading = false;
+    let leaderboardCallbackId = 0;
+    let usedPlayerNames = new Set();
+    const normalizePlayerName = name => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
+
     try {
       const r = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (r) {
-        if (r.C) C = Object.assign(C, r.C);
-        if (Array.isArray(r.players)) players = r.players;
-        if (Array.isArray(r.usedNames)) savedUsedNames = r.usedNames;
-      }
+      if (r && r.C) C = Object.assign(C, r.C);
     } catch (e) { }
-    // Normalize saved records from older versions so the scoreboard can always
-    // calculate all three stage means, even if an older record used another shape.
-    players = players.map(p => {
-      const oldScores = Array.isArray(p.s) ? p.s : Array.isArray(p.scores) ? p.scores : [];
-      const scores = [
-        oldScores[0] ?? p.plane_score ?? 0,
-        oldScores[1] ?? p.number_score ?? p.dice_score ?? 0,
-        oldScores[2] ?? p.math_score ?? 0
-      ].map(v => Math.max(0, Math.min(N, Number(v) || 0)));
-      return { ...p, s: scores };
-    });
-    const normalizePlayerName = name => String(name || "").trim().replace(/\s+/g, " ").toLocaleLowerCase();
-    // Reserve a name as soon as a player registers, even if they do not finish the game.
-    let usedPlayerNames = new Set([...players.map(player => normalizePlayerName(player.name)), ...savedUsedNames.map(normalizePlayerName)]);
-    function save() { try { localStorage.setItem(KEY, JSON.stringify({ C, players, usedNames: [...usedPlayerNames] })) } catch (e) { } }
+
+    // Only game settings are stored locally. Player records always come from Sheets.
+    function save() {
+      try { localStorage.setItem(KEY, JSON.stringify({ C })); } catch (e) { }
+    }
     save();
 
+    function loadGlobalLeaderboard() {
+      if (!SHEETS_WEB_APP_URL || leaderboardLoading) return;
+      leaderboardLoading = true;
+      const callbackName = "boothLeaderboardCallback" + (++leaderboardCallbackId);
+      const script = document.createElement("script");
+      const cleanup = () => {
+        leaderboardLoading = false;
+        if (script.parentNode) script.parentNode.removeChild(script);
+        try { delete window[callbackName]; } catch (e) { window[callbackName] = undefined; }
+      };
+
+      window[callbackName] = data => {
+        cleanup();
+        if (!data || data.ok !== true || !Array.isArray(data.players)) {
+          $("leaderboardStatus").textContent = "Could not load the Google Sheets leaderboard.";
+          return;
+        }
+
+        players = data.players.map(p => {
+          const scores = Array.isArray(p.s) ? p.s : [];
+          return {
+            name: String(p.name || ""),
+            s: [0, 1, 2].map(i => Math.max(0, Math.min(N, Number(scores[i]) || 0)))
+          };
+        });
+        usedPlayerNames = new Set(players.map(p => normalizePlayerName(p.name)));
+        $("leaderboardStatus").textContent = "Live from Google Sheets · Updated just now";
+        renderResults();
+      };
+
+      script.onerror = () => {
+        cleanup();
+        $("leaderboardStatus").textContent = "Leaderboard connection failed. Check the Apps Script deployment.";
+      };
+      script.src = SHEETS_WEB_APP_URL + "?callback=" + callbackName + "&_=" + Date.now();
+      document.head.appendChild(script);
+      setTimeout(() => {
+        if (leaderboardLoading && window[callbackName]) {
+          cleanup();
+          $("leaderboardStatus").textContent = "Leaderboard is taking too long to respond. Retrying automatically.";
+        }
+      }, 12000);
+    }
+
     function sendRecordToSheet(record) {
-      if (!SHEETS_WEB_APP_URL) return;
+      if (!SHEETS_WEB_APP_URL) {
+        $("leaderboardStatus").textContent = "Google Sheets URL is not configured.";
+        return;
+      }
+      $("leaderboardStatus").textContent = "Submitting score to Google Sheets…";
       fetch(SHEETS_WEB_APP_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
         body: JSON.stringify(record)
-      }).catch(err => console.error("Google Sheets submission failed:", err));
+      }).then(() => {
+        // no-cors responses are opaque; reload the authoritative sheet shortly after submission.
+        setTimeout(loadGlobalLeaderboard, 1500);
+      }).catch(err => {
+        console.error("Google Sheets submission failed:", err);
+        $("leaderboardStatus").textContent = "Score submission may have failed. Please check the connection.";
+      });
     }
+
+    // Refresh every 10 seconds so additions, edits and deletions in Sheets
+    // are reflected on every open copy of the game.
+    loadGlobalLeaderboard();
+    setInterval(loadGlobalLeaderboard, 10000);
 
     let run = { stage: 0, scores: [0, 0, 0] };   // the player who is playing now
     let currentPlayerName = "";
@@ -1261,6 +1314,7 @@
     let mathIntro = true; // Show instructions before the timed Math Quiz begins.
     let planeIntro = true, planeTargetLocked = false;
     let guessIntro = true, secretNumber = null, guessAttempts = 0;
+    let guessFeedback = "", guessFeedbackMiss = false;
     // Track delayed actions so clearing results / starting a new player cannot leak an old turn.
     let diceTimer = null, questionTimer = null, runId = 0;
 
@@ -1456,15 +1510,18 @@
       secretNumber = rnd(1, 20);
       guessAttempts = 0;
       guessIntro = false;
+      guessFeedback = "Make your first guess!";
+      guessFeedbackMiss = false;
       renderNumberGuess();
-      setMsg("A secret number has been chosen. Make your first guess!");
     }
 
     function submitNumberGuess(value) {
       if (guessIntro || stageDone || run.stage !== 1 || guessAttempts >= N) return;
       const guess = Number(value);
       if (!Number.isInteger(guess) || guess < 1 || guess > 20) {
-        setMsg("Please enter a whole number from 1 to 20.", true);
+        guessFeedback = "Please enter a whole number from 1 to 20.";
+        guessFeedbackMiss = true;
+        renderNumberGuess();
         return;
       }
       guessAttempts++;
@@ -1472,16 +1529,21 @@
       if (correct) {
         const score = N - (guessAttempts - 1); // 5, 4, 3, 2, 1 points.
         round.push({ ok: true, score, guess });
-        setMsg(`Correct! The secret number was ${secretNumber}. You earned ${score} point${score === 1 ? "" : "s"}!`);
+        guessFeedback = `Correct! The secret number was ${secretNumber}. You earned ${score} point${score === 1 ? "" : "s"}!`;
+        guessFeedbackMiss = false;
         completeStage();
       } else if (guessAttempts >= N) {
         round.push({ ok: false, score: 0, guess });
-        setMsg(`No attempts left! The secret number was ${secretNumber}. You earned 0 points.`, true);
+        guessFeedback = `No attempts left! The secret number was ${secretNumber}. You earned 0 points.`;
+        guessFeedbackMiss = true;
         completeStage();
       } else {
         const left = N - guessAttempts;
         round.push({ ok: false, score: 0, guess });
-        setMsg(guess < secretNumber ? `Too low! Try a bigger number. ${left} attempt${left === 1 ? "" : "s"} left.` : `Too high! Try a smaller number. ${left} attempt${left === 1 ? "" : "s"} left.`, true);
+        guessFeedback = guess < secretNumber
+          ? `Too low! Try a bigger number. ${left} attempt${left === 1 ? "" : "s"} left.`
+          : `Too high! Try a smaller number. ${left} attempt${left === 1 ? "" : "s"} left.`;
+        guessFeedbackMiss = true;
       }
       render();
     }
@@ -1493,7 +1555,9 @@
       }
       const history = round.map((r, i) => `<span class="chip" style="--bc:${r.ok ? '#0E9F8E' : '#E8473F'}">${i + 1}. ${r.guess} ${r.ok ? '✓' : '✗'}</span>`).join("");
       const left = N - guessAttempts;
-      $("vDice").innerHTML = `<div class="math-instructions"><h3>Guess the secret number!</h3><p>Choose a whole number from <b>1 to 20</b>.</p><div class="final" style="font-size:2rem">${left}<span> attempts left</span></div><form id="guessForm" class="guess-form"><label for="numberGuess">Your guess / Teka nombor</label><input id="numberGuess" type="number" min="1" max="20" step="1" required ${stageDone ? 'disabled' : ''} placeholder="1–20"><button class="btn big" type="submit" ${stageDone ? 'disabled' : ''}>Submit Guess<small>Hantar Tekaan</small></button></form><div class="parts">${history}</div>${stageDone ? `<p><b>Secret number: ${secretNumber}</b></p>` : ''}</div>`;
+      const feedbackClass = guessFeedbackMiss ? "msg miss" : "msg";
+      const feedbackText = guessFeedback || "&nbsp;";
+      $("vDice").innerHTML = `<div class="math-instructions"><h3>Guess the secret number!</h3><p>Choose a whole number from <b>1 to 20</b>.</p><p id="guessFeedback" class="${feedbackClass}" aria-live="polite">${feedbackText}</p><div class="final" style="font-size:2rem">${left}<span> attempts left</span></div><form id="guessForm" class="guess-form"><label for="numberGuess">Your guess / Teka nombor</label><input id="numberGuess" type="number" min="1" max="20" step="1" required ${stageDone ? 'disabled' : ''} placeholder="1–20"><button class="btn big" type="submit" ${stageDone ? 'disabled' : ''}>Submit Guess<small>Hantar Tekaan</small></button></form><div class="parts">${history}</div>${stageDone ? `<p><b>Secret number: ${secretNumber}</b></p>` : ''}</div>`;
       const form = $("guessForm");
       if (form) form.addEventListener("submit", e => { e.preventDefault(); submitNumberGuess($("numberGuess").value); });
     }
@@ -1636,7 +1700,7 @@
         run.stage = 3;
         const record = {
           timestamp: new Date().toISOString(),
-          player_number: players.length + 1,
+          player_number: "",
           player_name: currentPlayerName,
           plane_score: run.scores[0],
           dice_score: run.scores[1], // Keep this key for the existing Google Apps Script column mapping.
@@ -1647,16 +1711,11 @@
           dice_difficulty: C.diceLevel,
           math_difficulty: C.mathLevel
         };
-        players.push({
-          name: currentPlayerName,
-          s: [...run.scores]
-        });
-        save();
         sendRecordToSheet(record);
       }
       round = []; stageDone = false; busy = false; seen = new Set(); dice = [null, null];
       if (run.stage === 0) { planeIntro = true; planeTargetLocked = false; }
-      if (run.stage === 1) { guessIntro = true; secretNumber = null; guessAttempts = 0; }
+      if (run.stage === 1) { guessIntro = true; secretNumber = null; guessAttempts = 0; guessFeedback = ""; guessFeedbackMiss = false; }
       if (run.stage === 2) {
         stopMathTimer();
         mathIntro = true;
@@ -1676,7 +1735,7 @@
       mathTimerEnabled = false;
       mathIntro = true;
       run = { stage: 0, scores: [0, 0, 0] }; round = []; stageDone = false; busy = false; flying = null; seen = new Set(); dice = [null, null]; q = null; answered = false;
-      planeIntro = true; planeTargetLocked = false; guessIntro = true; secretNumber = null; guessAttempts = 0;
+      planeIntro = true; planeTargetLocked = false; guessIntro = true; secretNumber = null; guessAttempts = 0; guessFeedback = ""; guessFeedbackMiss = false;
       setMsg("Randomize your paper-plane target to begin.");
       render();
     }
@@ -1842,7 +1901,7 @@
       const tot = n ? mean(players.map(p => sum(p.s))) : 0, lo = ms.indexOf(Math.min(...ms)), hi = ms.indexOf(max);
       $("best").textContent = !n ? "Finish all three stages to add the first player to the chart." :
         `Average total: ${fmt(tot, 1)} out of ${3 * N}. Highest scoring stage: ${STAGES[hi].en} (${fmt(max, 1)}). Lowest: ${STAGES[lo].en} (${fmt(ms[lo], 1)}).`;
-      $("playersN").textContent = `${n} players saved`;
+      $("playersN").textContent = `${n} players in Google Sheets`;
       $("total").textContent = n;
     }
     function escapeHTML(value) {
@@ -1850,31 +1909,9 @@
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
       }[ch]));
     }
-    document.addEventListener("click", e => {
-      const b = e.target.closest("[data-reset]"); if (!b) return;
-      if (!b.classList.contains("armed")) {
-        b.dataset.label = b.textContent; b.classList.add("armed"); b.textContent = "Tap again to clear";
-        clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove("armed"); b.textContent = b.dataset.label }, 3000); return;
-      }
-      clearTimeout(b._t); b.classList.remove("armed"); b.textContent = b.dataset.label;
-      // Clear this browser's saved results and immediately redraw the dashboard.
-      players = [];
-      usedPlayerNames = new Set();
-      save();
-      runId++;
-      stopMathTimer();
-      if (diceTimer !== null) { clearInterval(diceTimer); diceTimer = null; }
-      if (questionTimer !== null) { clearTimeout(questionTimer); questionTimer = null; }
-      mathTimerEnabled = false;
-      mathIntro = true;
-      currentPlayerName = "";
-      run = { stage: 0, scores: [0, 0, 0] };
-      round = []; stageDone = false; busy = false; flying = null;
-      seen = new Set(); dice = [null, null]; q = null; answered = false;
-      showNameEntry();
-      renderResults();
-      render();
-      setMsg("Results cleared. Ready for the first player!");
+    $("refreshLeaderboard").addEventListener("click", () => {
+      $("leaderboardStatus").textContent = "Refreshing from Google Sheets…";
+      loadGlobalLeaderboard();
     });
     window.addEventListener("resize", () => { if (run.stage === 0) resize(); });
     $("gamePanel").hidden = true;
