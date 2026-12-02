@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#E8F1FF">
+  <title>Booth Challenge · Live Rankings</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#E8F1FF;--panel:#fff;--ink:#17204A;--muted:#58628A;--line:#D3DFF3;--sun:#FFB020;--coral:#F2545B;--teal:#0E9F8E;--violet:#6544E8;--display:'Baloo 2','Trebuchet MS',system-ui,sans-serif;--body:'Nunito','Segoe UI',system-ui,sans-serif;color-scheme:light}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background-color:var(--bg);background-image:linear-gradient(rgba(232,241,255,.65),rgba(232,241,255,.65)),url('https://wallpaperbat.com/img/8673351-beautiful-pastel-mountains-desktop.jpg');background-size:cover;background-position:center;background-attachment:fixed;background-repeat:no-repeat;color:var(--ink);font-family:var(--body)}
+    .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 40px;display:flex;flex-direction:column;gap:20px}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}h1{font-family:var(--display);font-size:clamp(32px,5vw,52px);line-height:1;margin:0;font-weight:800}.sub{margin:7px 0 0;color:var(--muted);font-weight:800}.total{background:var(--ink);color:white;border-radius:18px;padding:10px 22px;display:flex;align-items:baseline;gap:10px}.total b{font-family:var(--display);font-size:42px;line-height:1;font-variant-numeric:tabular-nums}.total span{font-weight:800;font-size:14px}
+    .panel{background:var(--panel);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:16px;border-top:10px solid var(--violet);box-shadow:0 2px 0 var(--line)}.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.panel h2{font-family:var(--display);font-size:27px;line-height:1.05;margin:0}.panel h2 small{display:block;font-family:var(--body);font-size:14px;color:var(--muted);margin-top:4px}.tag{background:#EEE9FF;color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;white-space:nowrap}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stat{background:var(--bg);border-radius:15px;padding:14px;text-align:center}.stat strong{display:block;font-family:var(--display);font-size:30px;line-height:1.1}.stat span{font-size:13px;color:var(--muted);font-weight:800}
+    .bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;align-items:end;height:190px;padding:0 4px;border-bottom:2px solid var(--line);background:repeating-linear-gradient(to top,transparent 0 37px,var(--line) 37px 38px)}.bar{height:100%;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}.bar .v{font-weight:800;font-size:15px;margin-bottom:4px;font-variant-numeric:tabular-nums}.bar .fill{width:100%;max-width:110px;border-radius:9px 9px 3px 3px;background:var(--bc);min-height:4px;transition:height .35s}.bar.top .fill{box-shadow:0 0 0 3px var(--ink)}.labels{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;text-align:center;font-size:13px;font-weight:800;line-height:1.15}.labels small{display:block;color:var(--muted);font-weight:700;margin-top:3px}
+    .ranking-board{background:#14213A;color:#fff;border-radius:20px;padding:24px 20px;overflow:hidden}.ranking-title{text-align:center;font-family:var(--display);font-size:25px;font-weight:800;letter-spacing:.04em;margin:0 0 22px}.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;max-width:700px;margin:0 auto 22px}.podium-place{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center}.podium-place.first{grid-column:2}.podium-place.second{grid-column:1}.podium-place.third{grid-column:3}.podium-medal{width:50px;height:50px;display:grid;place-items:center;border-radius:50%;font-size:26px;margin-bottom:9px;box-shadow:0 0 22px rgba(255,255,255,.12)}.first .podium-medal{background:#FFC928;color:#6A4700;width:60px;height:60px;font-size:31px}.second .podium-medal{background:#D8E2F0;color:#263A57}.third .podium-medal{background:#F58A2C;color:#6B2B00}.podium-name{width:100%;overflow-wrap:anywhere;font-weight:800;font-size:15px;margin-bottom:5px}.podium-score{font-family:var(--display);font-size:20px;font-weight:800;margin-bottom:7px}.podium-block{width:100%;min-height:80px;display:flex;align-items:center;justify-content:center;border-radius:13px 13px 0 0;color:#14213A;font-family:var(--display);font-size:32px;font-weight:800}.first .podium-block{min-height:150px;background:linear-gradient(145deg,#FFE56B,#FFB900)}.second .podium-block{min-height:108px;background:linear-gradient(145deg,#E5EDF7,#AABBD0)}.third .podium-block{min-height:84px;background:linear-gradient(145deg,#FFAD59,#F06A12)}
+    .ranking-empty{text-align:center;color:#D5DDF0;padding:28px 8px;font-weight:800}.ranking-list{display:flex;flex-direction:column;gap:8px;margin-top:16px}.ranking-row{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:12px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:11px 14px}.ranking-number{color:#C9D5EA;font-family:var(--display);font-size:21px;font-weight:800;text-align:center}.ranking-player{min-width:0;overflow-wrap:anywhere;font-weight:800}.ranking-points{font-family:var(--display);font-size:21px;font-weight:800;white-space:nowrap}.ranking-caption{text-align:center;color:#C9D5EA;font-size:13px;margin:17px 0 0}
+    .foot{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:14px;font-weight:800}.btn{border:0;border-radius:13px;padding:10px 17px;font:800 15px var(--body);background:var(--violet);color:#fff;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.status{margin:0;color:var(--muted);font-size:13px;font-weight:800}.status.error{color:#C8323B}.updated{font-variant-numeric:tabular-nums}
+    @media(max-width:600px){.wrap{padding:18px 11px 28px;gap:14px}.panel{padding:15px}.stats{gap:7px}.stat{padding:10px 5px}.stat strong{font-size:25px}.stat span{font-size:11px}.ranking-board{padding:18px 10px}.podium{gap:6px}.podium-name{font-size:12px}.podium-score{font-size:16px}.first .podium-block{min-height:120px}.second .podium-block{min-height:90px}.third .podium-block{min-height:70px}.ranking-row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:9px}.ranking-points{font-size:18px}.bars{gap:5px}.labels{font-size:11px;gap:4px}}
+    @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div><h1>Booth Challenge</h1><p class="sub">Selangor International Book Festival · Live Ranking Dashboard</p></div>
+      <div class="total"><b id="totalPlayers">–</b><span>players finished</span></div>
+    </header>
+
+    <section class="panel" aria-label="Leaderboard summary">
+      <div class="panel-head"><h2>Competition Overview<small>Ringkasan Pertandingan</small></h2><span class="tag">Live scoreboard</span></div>
+      <div class="stats">
+        <div class="stat"><strong id="averageTotal">–</strong><span>Average total / 15</span></div>
+        <div class="stat"><strong id="highestTotal">–</strong><span>Highest score / 15</span></div>
+        <div class="stat"><strong id="completedPlayers">–</strong><span>Completed players</span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="Average scores">
+      <div class="panel-head"><h2>Average Scores<small>Purata markah mengikut permainan</small></h2><span class="tag">Mean score</span></div>
+      <div class="bars" id="bars"></div><div class="labels" id="labels"></div>
+    </section>
+
+    <section class="ranking-board" id="ranking" aria-live="polite">
+      <h2 class="ranking-title">🏆 TOP RANKINGS 🏆</h2><div class="ranking-empty">Connecting to the central leaderboard…</div>
+    </section>
+
+    <section class="panel" style="--c:var(--teal)">
+      <div class="panel-head"><h2>Leaderboard Controls<small>Papan kedudukan dikemas kini secara automatik</small></h2><span class="tag">Google Sheets</span></div>
+      <div class="foot"><span id="playerCount">Waiting for records…</span><button class="btn" id="refreshButton" type="button">Refresh now</button></div>
+      <p class="status" id="status" role="status">Connecting to Google Sheets…</p>
+      <p class="status">This dashboard reads directly from the “Game Records” spreadsheet tab. Spreadsheet additions, edits and deletions are reflected on the next refresh.</p>
+    </section>
+  </main>
+
+  <script>
+    // This is the same deployed Google Apps Script Web App used by the game.
+    const SHEETS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw7ucV7m72b-80IhrhyCgNxE0LdIMbrnAXO4-VRxiUgvKnp-SygJeBePCSzhE1xbPL0Dw/exec";
+    const STAGES = [
+      { en: "Paper Plane", bm: "Pesawat Kertas", color: "#0E9F8E" },
+      { en: "Number Guessing", bm: "Teka Nombor", color: "#E8473F" },
+      { en: "Math Quiz", bm: "Kuiz Matematik", color: "#6544E8" }
+    ];
+    let callbackId = 0, loading = false, players = [];
+    const $ = id => document.getElementById(id);
+    const sum = values => values.reduce((a,b) => a+b, 0);
+    const mean = values => values.length ? sum(values) / values.length : 0;
+    const fmt = value => Number.isInteger(value) ? String(value) : value.toFixed(1);
+    const escapeHTML = value => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+    const displayName = player => {
+      const id = Number(player.playerNumber || player.player_number || 0);
+      const name = String(player.name || "Player");
+      return id > 0 ? `${name} #${String(id).padStart(4,"0")}` : name;
+    };
+
+    function loadLeaderboard() {
+      if (loading) return;
+      loading = true;
+      const callback = "boothDashboardCallback" + (++callbackId);
+      const script = document.createElement("script");
+      const cleanup = () => {
+        loading = false;
+        if (script.parentNode) script.parentNode.removeChild(script);
+        try { delete window[callback]; } catch (_) { window[callback] = undefined; }
+      };
+      window[callback] = data => {
+        cleanup();
+        if (!data || data.ok !== true || !Array.isArray(data.players)) {
+          setStatus("Google Sheets returned an invalid leaderboard response.", true);
+          return;
+        }
+        players = data.players.map((p, index) => {
+          const scores = Array.isArray(p.s) ? p.s.map(Number) : [];
+          if (scores.length !== 3 || !scores.every(v => Number.isInteger(v) && v >= 0 && v <= 5)) return null;
+          const playerNumber = Number(p.playerNumber || p.player_number || 0);
+          return { name: String(p.name || "Player"), playerNumber, s: scores, totalScore: sum(scores), index };
+        }).filter(Boolean);
+        renderDashboard();
+        setStatus("Live from Google Sheets · Updated " + new Date().toLocaleTimeString([], {hour:"2-digit", minute:"2-digit", second:"2-digit"}));
+      };
+      script.onerror = () => { cleanup(); setStatus("Could not connect to Google Sheets. Check the Apps Script deployment.", true); };
+      script.src = SHEETS_WEB_APP_URL + "?callback=" + callback + "&_=" + Date.now();
+      document.head.appendChild(script);
+      setTimeout(() => { if (loading && window[callback]) { cleanup(); setStatus("Google Sheets is taking too long to respond. It will retry automatically.", true); } }, 12000);
+    }
+
+    function setStatus(message, error=false) { $("status").textContent = message; $("status").classList.toggle("error", error); }
+
+    function renderDashboard() {
+      const n = players.length;
+      const averages = STAGES.map((_, i) => mean(players.map(p => p.s[i])));
+      const highestAverage = Math.max(...averages, 0);
+      $("totalPlayers").textContent = n;
+      $("completedPlayers").textContent = n;
+      $("averageTotal").textContent = n ? fmt(mean(players.map(p => p.totalScore))) : "–";
+      $("highestTotal").textContent = n ? Math.max(...players.map(p => p.totalScore)) : "–";
+      $("playerCount").textContent = `${n} player${n === 1 ? "" : "s"} currently in Google Sheets`;
+      $("bars").innerHTML = STAGES.map((stage, i) => `<div class="bar ${n && averages[i] === highestAverage && highestAverage > 0 ? "top" : ""}" style="--bc:${stage.color}"><span class="v">${n ? fmt(averages[i]) + " / 5" : "–"}</span><span class="fill" style="height:${n ? Math.max(averages[i] / 5 * 100, 4) : 0}%"></span></div>`).join("");
+      $("labels").innerHTML = STAGES.map((stage, i) => {
+        const values = players.map(p => p.s[i]);
+        return `<span>${stage.en}<small>${stage.bm}</small><small>${n ? Math.min(...values) + "–" + Math.max(...values) : "no data yet"}</small></span>`;
+      }).join("");
+
+      const ranked = [...players].sort((a,b) => b.totalScore - a.totalScore || a.index - b.index);
+      if (!n) {
+        $("ranking").innerHTML = `<h2 class="ranking-title">🏆 TOP RANKINGS 🏆</h2><div class="ranking-empty">No players yet. Complete all three games to appear on the leaderboard!</div>`;
+        return;
+      }
+      const podium = [
+        { player: ranked[1], place: "second", rank: 2, medal: "🥈" },
+        { player: ranked[0], place: "first", rank: 1, medal: "👑" },
+        { player: ranked[2], place: "third", rank: 3, medal: "🥉" }
+      ].filter(item => item.player);
+      const podiumHTML = podium.map(item => `<div class="podium-place ${item.place}"><div class="podium-medal" aria-label="Rank ${item.rank}">${item.medal}</div><div class="podium-name">${escapeHTML(displayName(item.player))}</div><div class="podium-score">${item.player.totalScore}/15</div><div class="podium-block">${item.rank}</div></div>`).join("");
+      const restHTML = ranked.slice(3).map((p, i) => `<div class="ranking-row"><span class="ranking-number">${i+4}</span><span class="ranking-player">${escapeHTML(displayName(p))}</span><span class="ranking-points">${p.totalScore}/15</span></div>`).join("");
+      $("ranking").innerHTML = `<h2 class="ranking-title">🏆 TOP RANKINGS 🏆</h2><div class="podium">${podiumHTML}</div>${restHTML ? `<div class="ranking-list">${restHTML}</div>` : ""}<p class="ranking-caption">Rankings are based on total score out of 15. Ties keep the earlier spreadsheet entry first.</p>`;
+    }
+
+    $("refreshButton").addEventListener("click", () => { setStatus("Refreshing from Google Sheets…"); loadLeaderboard(); });
+    loadLeaderboard();
+    setInterval(loadLeaderboard, 10000);
+  </script>
+</body>
+</html>
